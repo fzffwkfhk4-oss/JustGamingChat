@@ -100,18 +100,20 @@ function findLiveIds(html) {
 function findLiveId(html) { return findLiveIds(html)[0] || null; }
 // A page can show other channels' live streams (recommended, featured). Keep only a video that really belongs to the channel.
 // Lenient: only a positively found different channel rejects a video, so a failed check never blocks a good one.
-async function ownedLiveId(ids, channelId, dbg) {
+async function ownedLiveId(ids, channelId, dbg, base) {
   if (!ids.length) return null;
-  if (!channelId) return ids[0];
+  if (!channelId && !base) return ids[0];
   const checked = [];
   for (const id of ids.slice(0, 6)) {
-    let owner = null;
+    let owner = null, ownerUrl = "";
     try {
       const t = (await ytGetFull(YT_ORIGIN + "/watch?v=" + id)).text;
       owner = matchFirst(t, /"videoDetails"\s*:\s*\{[^}]*?"channelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /"externalChannelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /itemprop="(?:channelId|identifier)" content="(UC[\w-]{22})"/);
+      ownerUrl = (matchFirst(t, /"ownerProfileUrl"\s*:\s*"([^"]+)"/) || matchFirst(t, /"canonicalBaseUrl"\s*:\s*"([^"]+)"/) || "").toLowerCase();
     } catch (e) { owner = null; }
-    checked.push({ id, owner });
-    if (!owner || owner === channelId) { if (dbg) dbg.candidates = checked; return id; }
+    checked.push({ id, owner, ownerUrl: ownerUrl.slice(-40) });
+    const sameUrl = !!(base && ownerUrl && ownerUrl.endsWith(base.toLowerCase()));
+    if ((!owner && !ownerUrl) || owner === channelId || sameUrl) { if (dbg) dbg.candidates = checked; return id; }
   }
   if (dbg) dbg.candidates = checked;
   return null;
@@ -140,14 +142,14 @@ async function ytResolve(input, dbg) {
                     matchFirst(html, /"channelId":"(UC[\w-]{22})"/);
   if (id && live) return { videoId: id, channelId };
   // The page can be the channel's home page with the live stream embedded in it: look for a video carrying a LIVE badge.
-  const inPage = await ownedLiveId(findLiveIds(html), channelId, dbg);
+  const inPage = await ownedLiveId(findLiveIds(html), channelId, dbg, p.live.replace(/\/live$/, ''));
   dbg.livePage.scan = inPage || null;
   if (inPage) return { videoId: inPage, channelId };
   // Second try: the Streams tab lists a LIVE badge on a running stream.
   const base = p.live.replace(/\/live$/, "");
   try {
     const h2 = (await ytGetFull(YT_ORIGIN + base + "/streams")).text;
-    const found = await ownedLiveId(findLiveIds(h2), matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId, dbg);
+    const found = await ownedLiveId(findLiveIds(h2), matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId, dbg, base);
     dbg.streamsTab = { bytes: h2.length, liveVideo: found };
     if (found) return { videoId: found, channelId: matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId };
   } catch (e) { dbg.streamsTab = { error: String(e.message) }; }
@@ -155,7 +157,7 @@ async function ytResolve(input, dbg) {
   if (channelId && !/^\/channel\//.test(p.live)) {
     try {
       const g3 = await ytGetFull(YT_ORIGIN + "/channel/" + channelId + "/live");
-      const id3 = matchFirst(g3.url, /[?&]v=([\w-]{11})/) || matchFirst(g3.text, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/) || await ownedLiveId(findLiveIds(g3.text), channelId, dbg);
+      const id3 = matchFirst(g3.url, /[?&]v=([\w-]{11})/) || matchFirst(g3.text, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/) || await ownedLiveId(findLiveIds(g3.text), channelId, dbg, p.live.replace(/\/live$/, ''));
       dbg.channelIdLive = { finalUrl: g3.url.slice(0, 100), videoId: id3 || null };
       if (id3) return { videoId: id3, channelId };
     } catch (e) { dbg.channelIdLive = { error: String(e.message) }; }
