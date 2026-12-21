@@ -96,3 +96,9 @@ CONNECT SCREEN
   becomes a check mark and fades out. If nothing connects it shows an X and "Retry or check for an error."
   If you type a YouTube channel wrongly it says: "Did you type this right? Type the channel and try again..."
   YouTube shows only the last 5 old messages when it connects, so live chat starts immediately.
+
+7TV emotes on YouTube / Kick / TikTok
+-------------------------------------
+YouTube already gets the global 7TV emotes, plus the channel's own set if the streamer linked their YouTube to 7TV.
+To borrow a Twitch channel's 7TV set for YouTube, Kick and TikTok chat, fill the "7TV" box in the menu,
+or add  &emotes=twitchname  (up to 5, comma separated) to the link.
