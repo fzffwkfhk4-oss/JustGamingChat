@@ -38,7 +38,7 @@ OPTIONS (add to the URL)
   paints=0   turn off 7TV name paints (custom name colors); on by default
   size=150   message size in percent (100 = normal, scales names, logos, badges, emotes)
   anim=chatis   the smooth animation from the original ChatIS v2 (messages appear in space that opens up)
-  anim=slide|fade|pop|up|right|bounce|test1|off      status=0 hides the connection line
+  anim=slide|fade|pop|up|right|bounce|test1|off      loader=0 turns off the connect screen (loading icons) at the start
   ytbadge=IMAGE_URL   (only used if a YouTube member badge has no image of its own)
   key=YOUR_YOUTUBE_API_KEY   (optional; uses the official API instead of the keyless way)
   kickkey=... kickcluster=...   (if Kick changes its chat socket key, see top of multichat.html)
@@ -88,3 +88,11 @@ MAC
 
 BETA
   JustGamingChat is in beta. Some things may not work or may change between versions.
+
+
+CONNECT SCREEN
+  When the chat starts, a loading icon shows with the logos of the platforms you chose. Each logo gets a
+  small icon that turns into a check mark when it connects or an X if it fails. When it works the big icon
+  becomes a check mark and fades out. If nothing connects it shows an X and "Retry or check for an error."
+  If you type a YouTube channel wrongly it says: "Did you type this right? Type the channel and try again..."
+  YouTube shows only the last 5 old messages when it connects, so live chat starts immediately.

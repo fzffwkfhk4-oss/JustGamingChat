@@ -38,8 +38,12 @@ const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 function ytHeaders(extra) {
   return Object.assign({ "User-Agent": UA, "Accept-Language": "en-US,en;q=0.9", Cookie: "SOCS=CAI; CONSENT=YES+1" }, extra || {});
 }
+const TYPO_MSG = "Did you type this right? Type the channel and try again...";
+function typoErr(keepTrying) { const e = new Error(TYPO_MSG); e.typo = true; e.keepTrying = !!keepTrying; return e; }
+const YT_BACKLOG = process.env.YT_BACKLOG === undefined ? 5 : Math.max(0, Number(process.env.YT_BACKLOG) || 0);   // old messages shown on connect
 async function ytGet(url) {
   const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
+  if (r.status === 404) throw typoErr(false);                 // that channel / video does not exist
   if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
   return r.text();
 }
@@ -95,6 +99,7 @@ function findLiveId(html) {
 }
 async function ytGetFull(url) {
   const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
+  if (r.status === 404) throw typoErr(false);
   if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
   return { text: await r.text(), url: r.url };
 }
@@ -102,8 +107,8 @@ async function ytGetFull(url) {
 // YouTube serves these pages differently depending on the visitor, and one check alone can miss a live stream.
 async function ytResolve(input, dbg) {
   const p = parseYtInput(input);
-  if (!p) throw new Error("Not a YouTube video ID, URL or @handle");
-  if (p.videoId) return { videoId: p.videoId };
+  if (!p) throw typoErr(false);
+  if (p.videoId) return { videoId: p.videoId, direct: true };
   dbg = dbg || {};
   const g = await ytGetFull(YT_ORIGIN + p.live);
   const html = g.text;
@@ -141,14 +146,14 @@ async function ytResolve(input, dbg) {
   throw new Error("That channel is not live right now");
 }
 
-async function ytSession(videoId) {
+async function ytSession(videoId, direct) {
   const html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + encodeURIComponent(videoId));
   const key = matchFirst(html, /"INNERTUBE_API_KEY":"([^"]+)"/);
   const version = matchFirst(html, /"INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)"/) || matchFirst(html, /"clientVersion":"([^"]+)"/);
   const data = extractJson(html, "ytInitialData");
   if (!key || !version) throw new Error("Could not read YouTube's page setup (YouTube may have changed it)");
   const lc = data && data.contents && data.contents.liveChatRenderer;
-  if (!lc) throw new Error("That video has no live chat (not live, chat off, or members-only)");
+  if (!lc) throw direct ? typoErr(true) : new Error("That video has no live chat (not live, chat off, or members-only)");
   const all = allChatContinuation(lc);
   return { key, version, cont: all || nextContinuation(lc.continuations), fallback: all ? nextContinuation(lc.continuations) : null, view: all ? "Live chat (all messages)" : "page default (may be Top chat)", actions: lc.actions || [] };
 }
@@ -252,7 +257,7 @@ function ytStream(req, res, input) {
         if (!session) {
           status("connecting");
           resolved = await ytResolve(input);
-          session = await ytSession(resolved.videoId);
+          session = await ytSession(resolved.videoId, resolved.direct);
           if (!resolved.channelId) {   // best effort, only used for the channel's 7TV emotes
             ytGet(YT_ORIGIN + "/watch?v=" + resolved.videoId).then((h) => {
               const id = matchFirst(h, /"channelId":"(UC[\w-]{22})"/);
@@ -260,7 +265,7 @@ function ytStream(req, res, input) {
             }).catch(() => {});
           } else send("channel", { channelId: resolved.channelId });
           status("connected", resolved.videoId);
-          emit(session.actions);
+          emit(YT_BACKLOG ? session.actions.slice(-YT_BACKLOG) : []);   // only the last few old messages: live chat starts right away
           session.actions = [];
         }
         if (!session.cont) { status("closed", "Live chat ended"); break; }
@@ -285,9 +290,9 @@ function ytStream(req, res, input) {
         fails++;
         log("youtube:", e.message);
         status("error", e.message);
-        if (/Not a YouTube/.test(e.message)) { status("closed", e.message); break; }        // typo: retrying cannot help
-        const notLive = /not live|no live chat/.test(e.message);                            // wait for the stream to start
-        if (notLive) status("error", e.message + ", checking again every 20 s");
+        if (e.typo && !e.keepTrying) { status("closed", e.message); break; }                // typo: retrying cannot help
+        const notLive = !!e.keepTrying || /not live|no live chat/.test(e.message);          // wait for the stream to start
+        if (notLive && !e.typo) status("error", e.message + ", checking again every 20 s");
         session = fails % 5 === 0 ? null : session;           // every 5th failure start over from scratch
         if (!session || !session.cont) session = null;
         await new Promise((ok) => { timer = setTimeout(ok, notLive ? 20000 : Math.min(30000, 2000 * fails)); });
@@ -536,62 +541,8 @@ const server = http.createServer(async (req, res) => {
       try { const z = downloadZip(u.pathname); res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": z.length, "Content-Disposition": 'attachment; filename="' + u.pathname.split("/").pop() + '"', "Cache-Control": "public, max-age=300" }); return res.end(z); }
       catch (e) { return json(404, { error: "download not available" }); }
     }
-    if (u.pathname === "/privacy-policy" || u.pathname === "/privacy-policy/") {
-      const policy = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Privacy Policy for JustGamingChat. Learn what information is used when you connect your streaming chats.">
-<meta name="theme-color" content="#0d0d14">
-<title>Privacy Policy | JustGamingChat</title>
-<style>
-*{box-sizing:border-box}body{margin:0;padding:32px 18px 56px;background:radial-gradient(900px 600px at 10% 0%,rgba(124,92,255,.25),transparent 60%),#0d0d14;color:#eee;font:16px/1.7 "Segoe UI",Roboto,sans-serif}
-main{max-width:780px;margin:0 auto;padding:30px;background:rgba(18,18,26,.88);border:1px solid rgba(255,255,255,.1);border-radius:18px;box-shadow:0 18px 60px #0006}
-a{color:#b9a8ff}h1{font-size:clamp(30px,5vw,42px);line-height:1.15;margin:0 0 8px}h2{font-size:20px;margin:28px 0 8px;color:#d8ceff}.intro,.updated{color:#bbb}.updated{font-size:13px;margin-bottom:24px}
-p,li{color:#ddd}li{margin:6px 0}.back{display:inline-block;margin-bottom:22px;text-decoration:none;font-weight:600}.foot{border-top:1px solid #ffffff1c;margin-top:32px;padding-top:18px;color:#aaa;font-size:13px}
-@media(max-width:560px){body{padding:0}main{border-radius:0;border:0;padding:26px 20px}}
-</style>
-</head>
-<body><main>
-<a class="back" href="/">← Back to JustGamingChat</a>
-<h1>Privacy Policy</h1>
-<p class="intro">A straightforward explanation of what happens to information when you use JustGamingChat.</p>
-<p class="updated">Last updated: December 21, 2026</p>
-<h2>What JustGamingChat does</h2>
-<p>JustGamingChat brings live messages from services such as Twitch, YouTube, Kick and TikTok into one chat view. To make that work, it needs to know which channels or live streams you ask it to connect to.</p>
-<h2>Information used by the service</h2>
-<p>When you use the setup page, the channel names, usernames or stream links you enter are included in the connection link and used to find the chats you selected. The service also processes the public chat messages and related display information returned by those platforms, such as usernames, badges and emotes, so it can show them in the combined feed.</p>
-<p>If you use the hosted version, the server may also process basic connection information, including your IP address, as part of handling requests and limiting excessive connections. The hosting provider may independently keep server or security logs under its own policies.</p>
-<h2>What we store</h2>
-<p>JustGamingChat does not ask you to create an account, and the app does not provide a profile or user database. The local app may save a small cache of Kick channel lookup results in a file named <code>kick-cache.json</code> so it does not need to look up the same channel repeatedly. Your selected channel names are also present in the URL you create, so anyone you share that URL with may be able to see them.</p>
-<p>Chat messages are handled to display the live feed; the app is not designed to build a history of your chats. Avoid putting private or sensitive information in public chat messages or in channel fields.</p>
-<h2>Third-party platforms and services</h2>
-<p>When you connect a platform, JustGamingChat communicates with that platform or services it relies on to retrieve chat data and media. Those services may receive request information such as your IP address and may use their own cookies, logs or technologies. Their handling of information is governed by their own privacy policies, not this one.</p>
-<ul>
-<li><a href="https://www.twitch.tv/p/en/legal/privacy-notice/" target="_blank" rel="noopener noreferrer">Twitch Privacy Notice</a></li>
-<li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google / YouTube Privacy Policy</a></li>
-<li><a href="https://kick.com/privacy-policy" target="_blank" rel="noopener noreferrer">Kick Privacy Policy</a></li>
-<li><a href="https://www.tiktok.com/legal/page/us/privacy-policy/en" target="_blank" rel="noopener noreferrer">TikTok Privacy Policy</a></li>
-<li><a href="https://7tv.app/legal/privacy" target="_blank" rel="noopener noreferrer">7TV Privacy Policy</a></li>
-</ul>
-<h2>Cookies and tracking</h2>
-<p>JustGamingChat does not intentionally use advertising cookies or analytics trackers. However, the third-party platforms and hosting provider involved in loading or connecting chats may use their own cookies or similar technologies.</p>
-<h2>Children's privacy</h2>
-<p>JustGamingChat is a chat display tool, not a service intended to collect personal information from children. Please do not submit private information through the setup page or public chats. If you believe personal information has been sent to or stored by the service, contact us using the channel below so the situation can be reviewed.</p>
-<h2>Keeping information safe</h2>
-<p>No website or internet connection can promise perfect security. Be thoughtful about where you share your overlay link, because it can contain the channel names and stream links you entered. If you run the downloadable app locally, it normally listens only on your own computer unless you change its network settings.</p>
-<h2>Changes to this policy</h2>
-<p>This policy may be updated if the service changes. The date at the top will be changed when a new version is posted.</p>
-<h2>Contact</h2>
-<p>For privacy questions about JustGamingChat, you can reach the creator through the <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12 YouTube channel</a>.</p>
-<div class="foot">Thanks for using JustGamingChat. The goal is to keep the tool useful and be clear about what happens behind the scenes.</div>
-</main></body></html>`;
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
-      return res.end(policy);
-    }
     if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
-    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url><url><loc>' + originOf(req) + '/privacy-policy</loc></url></urlset>\n'); }
+    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url></urlset>\n'); }
     if (u.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
     if (TOKEN && u.pathname.startsWith("/api/") && u.pathname !== "/api/ping" && u.searchParams.get("token") !== TOKEN) return deny(res, 401, "missing or wrong token");
     if (u.pathname === "/" || u.pathname === "/multichat.html") {
