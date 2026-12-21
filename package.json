@@ -1,0 +1,24 @@
+{
+  "name": "multichat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twitch + YouTube + Kick + TikTok chat in one box",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.0.0"
+  },
+  "bin": "server.js",
+  "pkg": {
+    "assets": [
+      "multichat.html",
+      "og.png",
+      "favicon.svg",
+      "README.txt"
+    ],
+    "scripts": [
+      "node_modules/tiktok-live-connector/**/*.js"
+    ]
+  }
+}

@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JustGamingChat: Twitch, YouTube, Kick &amp; TikTok chat in one overlay for OBS</title>
+<meta name="description" content="Free live chat overlay for OBS and streamers. Combine Twitch, YouTube, Kick and TikTok chat into one box with 7TV emotes, badges, name colors and custom animations. Paste your channel names and copy the link.">
+<meta name="keywords" content="multi chat overlay, Twitch chat overlay, YouTube live chat overlay, Kick chat overlay, TikTok live chat, OBS browser source, 7TV emotes, multistream chat, combined chat">
+<meta name="author" content="JustGamingNow12">
+<meta name="theme-color" content="#0d0d14">
+<link rel="canonical" href="__ORIGIN__/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JustGamingChat">
+<meta property="og:title" content="JustGamingChat: all your stream chats in one overlay">
+<meta property="og:description" content="Combine Twitch, YouTube, Kick and TikTok chat into one OBS overlay with 7TV emotes, badges and animations. Paste your names, copy the link.">
+<meta property="og:url" content="__ORIGIN__/">
+<meta property="og:image" content="__ORIGIN__/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="JustGamingChat logo with the Twitch, YouTube, Kick and TikTok logos">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JustGamingChat: all your stream chats in one overlay">
+<meta name="twitter:description" content="Combine Twitch, YouTube, Kick and TikTok chat into one OBS overlay with 7TV emotes, badges and animations.">
+<meta name="twitter:image" content="__ORIGIN__/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JustGamingChat","url":"__ORIGIN__/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","description":"Live chat overlay that combines Twitch, YouTube, Kick and TikTok chat into one feed for OBS and other streaming software.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"JustGamingNow12","url":"https://www.youtube.com/@Justgamingnow12"}}</script>
+<link rel="preconnect" href="https://cdn.7tv.app" crossorigin>
+<link rel="preconnect" href="https://api.7tv.app" crossorigin>
+<link rel="preconnect" href="https://static-cdn.jtvnw.net">
+<link rel="dns-prefetch" href="https://api.ivr.fi">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; font-family: Roboto, "Segoe UI", sans-serif; color: #eee; }
+  body.setup { background: radial-gradient(900px 600px at 12% 8%, rgba(124,92,255,.38), transparent 60%), radial-gradient(800px 600px at 92% 18%, rgba(0,200,170,.22), transparent 60%), radial-gradient(900px 700px at 50% 110%, rgba(255,80,160,.22), transparent 60%), #0d0d14; background-attachment: fixed; min-height: 100%; }
+  #chat { display: none; flex-direction: column; height: 100vh; }
+  body.live #chat { display: flex; }
+  #setup { display: none; max-width: 520px; margin: 28px auto; padding: 28px 24px 20px; background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  @media (max-width: 560px) { #setup { margin: 0; border-radius: 0; border-left: 0; border-right: 0; } }
+  #dl { margin-top: 24px; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.04); }
+  #dl h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+  #dl .dlnote { margin: 6px 0; font-size: 13px; opacity: .8; }
+  #dl .dlnote a { color: #a592ff; }
+  #dl .dlbtns { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  #dl .dlbtn { flex: 1 1 180px; text-align: center; padding: 11px 14px; border-radius: 8px; background: #2a2a38; border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
+  #dl .dlbtn:hover { background: #34344a; }
+  #dl .beta { margin: 8px 0; padding: 9px 11px; border-radius: 8px; background: rgba(255,170,0,.12); border: 1px solid rgba(255,170,0,.4); color: #ffd98a; font-size: 13px; line-height: 1.45; }
+  #setup .credit { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); text-align: center; font-size: 13px; opacity: .85; }
+  #setup .credit a { color: #a592ff; text-decoration: none; font-weight: 600; }
+  #setup .credit a:hover { text-decoration: underline; }
+  #setup #copy { width: 100%; font-weight: 600; background: linear-gradient(135deg, #7c5cff, #b04cff); box-shadow: 0 6px 20px rgba(124,92,255,.35); }
+  #setup #copy.done { background: linear-gradient(135deg, #1fa971, #2fd28f); }
+  body.setup #setup { display: block; }
+  .brand { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
+  .brand .mark { flex: none; filter: drop-shadow(0 6px 14px rgba(124,92,255,.45)); }
+  .brand .word { font-size: 34px; font-weight: 900; letter-spacing: -.5px; line-height: 1; background: linear-gradient(90deg, #fff 0%, #cdbcff 55%, #ff9fd0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #fff; }
+  #setup .pf { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  #setup .plogo { flex: none; display: inline-flex; width: 28px; height: 28px; }
+  #setup .plogo svg { width: 100%; height: 100%; display: block; }
+  #setup .pcolon { flex: none; font-size: 22px; font-weight: 800; opacity: .9; margin-left: -2px; }
+  #setup .pf input { flex: 1 1 auto; min-width: 0; }
+  #setup p { opacity: .7; margin: 4px 0 16px; font-size: 14px; }
+  #setup label { display: block; margin: 14px 0 4px; font-size: 13px; opacity: .8; }
+  #setup input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 6px; border: 1px solid #444; background: #1f1f28; color: #eee; font-size: 15px; }
+  #setup button { margin-top: 18px; padding: 10px 18px; border: 0; border-radius: 6px; background: #7c5cff; color: #fff; font-size: 15px; cursor: pointer; }
+  #setup .url { margin-top: 18px; font-size: 12px; word-break: break-all; opacity: .75; }
+  #setup .err { color: #ff6b6b; font-size: 13px; margin-top: 8px; min-height: 1em; }
+  #setup .row2 { display: flex; gap: 10px; align-items: flex-end; }
+  #setup .row2 > div { flex: 1; min-width: 0; }
+  #setup select, #setup input[type=color] { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #1f1f28; color: #eee; font-size: 15px; height: 40px; }
+  #setup select { padding: 10px; }
+  #preview { margin-top: 14px; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; min-height: 110px; overflow: hidden; }
+  #preview .row { animation: none; }
+  #status { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 8px; font-size: 11px; background: rgba(0,0,0,.5); }
+  #status.hidden { display: none; }
+  .st { display: inline-flex; align-items: center; gap: 4px; }
+  .st.error { color: #ff6b6b; } .st.connected { color: #7ee787; }
+  #scroll { flex: 1; overflow-y: auto; padding: 6px 8px; scrollbar-width: none; display: flex; flex-direction: column; overflow-x: hidden; }
+  #list { margin-top: auto; } /* pushes messages to the bottom */
+  /* "Test 1": no scrolling; the list is bottom-anchored and glides up when messages arrive */
+  body[data-anim="test1"] #scroll, body[data-anim="chatis"] #scroll { overflow: hidden; justify-content: flex-end; }
+  body[data-anim="test1"] #list { margin-top: 0; will-change: transform; }
+  body[data-anim="chatis"] #list { margin-top: 0; }
+  #scroll::-webkit-scrollbar { display: none; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(4px * var(--sz, 1)); padding: calc(2px * var(--sz, 1)) 0; line-height: 1.5; font-size: calc(16px * var(--sz, 1)); font-weight: 700; text-shadow: var(--tsh, 0 0 3px #000); -webkit-text-stroke: var(--tso, 0); paint-order: stroke fill; word-break: break-word; }
+  .row svg { flex: none; }
+  body.no-logos .rlogo, #preview.no-logos .rlogo { display: none !important; }
+  .logo { width: calc(20px * var(--sz, 1)); height: calc(20px * var(--sz, 1)); display: block; }
+  .st .logo { width: 12px; height: 12px; }
+  .badge-img { display: inline-flex; flex: none; width: 1.1em; height: 1.1em; } /* same size as the text */
+  .badge-img img, .badge-img svg { width: 100%; height: 100%; display: block; border-radius: 3px; }
+  .name { font-weight: 900; }
+  .colon { margin-left: -3px; }
+  .text { flex: 1 1 auto; min-width: 0; }
+  @keyframes chat-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+  @keyframes chat-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes chat-pop { from { opacity: 0; transform: scale(.6); transform-origin: left center; } to { opacity: 1; transform: none; } }
+  @keyframes chat-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes chat-right { from { transform: translateX(100vw); } to { transform: none; } } /* starts at the far right edge */
+  @keyframes chat-bounce { 0% { opacity: 0; transform: translateY(30px); } 55% { opacity: 1; transform: translateY(-6px); } 100% { transform: none; } }
+  body[data-anim="slide"]  .row { animation: chat-in .35s ease-out; }      /* default */
+  body[data-anim="fade"]   .row { animation: chat-fade .4s ease-out; }
+  body[data-anim="pop"]    .row { animation: chat-pop .3s cubic-bezier(.2,1.4,.5,1); }
+  body[data-anim="up"]     .row { animation: chat-up .35s ease-out; }
+  body[data-anim="right"]  .row { animation: chat-right .5s cubic-bezier(.2,.8,.2,1); }
+  body[data-anim="bounce"] .row { animation: chat-bounce .5s ease-out; }
+  body[data-anim] .row { animation-fill-mode: backwards; }          /* rows released in the same instant wait their turn invisibly */
+  body[data-anim] .row.fast { animation-duration: .18s; }            /* chat flying by: shorter animations so each one still reads */
+  .emote { height: 1.5em; vertical-align: middle; margin: 0 1px; }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <div class="brand" aria-label="JustGamingChat">
+    <svg class="mark" viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+      <defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset=".55" stop-color="#b04cff"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs>
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lg1)"/>
+      <path d="M14 18a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H31l-9 8v-8h-2a6 6 0 0 1-6-6z" fill="#fff"/>
+      <circle cx="23" cy="27" r="3.2" fill="#8d5cff"/><circle cx="32" cy="27" r="3.2" fill="#b04cff"/><circle cx="41" cy="27" r="3.2" fill="#ff4fa3"/>
+    </svg>
+    <span class="word">JustGamingChat</span>
+  </div>
+  <p>Combine Twitch, YouTube, Kick and TikTok live chat into one feed. Fill in any of them.</p>
+  <div id="noserver" style="display:none;background:#3a2a10;border:1px solid #a86;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:8px">
+    The local server isn't running, so YouTube and Kick names won't work from this page. Close it, double-click <b>start.bat</b>, and use the page that opens (http://localhost:3000).</div>
+  <div class="pf"><span class="plogo" data-p="twitch"></span><span class="pcolon">:</span><input id="in-twitch" aria-label="Twitch channel names" placeholder="e.g. shroud, xqc, pokimane" autocomplete="off"></div>
+  <div class="pf"><span class="plogo" data-p="kick"></span><span class="pcolon">:</span><input id="in-kick" aria-label="Kick channel names" placeholder="e.g. xqc, trainwreckstv" autocomplete="off"></div>
+  <div id="kick-help" style="font-size:12px;opacity:.7;margin-top:4px;word-break:break-all"></div>
+  <details style="margin-top:6px;font-size:12px;opacity:.85"><summary style="cursor:pointer">Kick says "can't find" or is blocked? Use this</summary>
+    <div style="margin-top:6px;line-height:1.5">Kick blocks lookups from web hosts, but your own browser is allowed.
+      1) Type the channel in the box above, 2) <a id="kick-open" href="#" target="_blank" rel="noopener" style="color:#9d8bff">open its Kick info page</a>, 3) select everything on it (Ctrl+A / Cmd+A), copy, and paste below.</div>
+    <textarea id="in-kickpaste" rows="3" placeholder="paste the page text here" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:6px;border:1px solid #444;background:#1f1f28;color:#eee;font-size:12px"></textarea>
+    <div id="kick-paste-msg" style="margin-top:4px"></div>
+  </details>
+  <div class="pf"><span class="plogo" data-p="tiktok"></span><span class="pcolon">:</span><input id="in-tiktok" aria-label="TikTok usernames" placeholder="e.g. @charlidamelio" autocomplete="off"></div>
+  <div class="pf"><span class="plogo" data-p="youtube"></span><span class="pcolon">:</span><input id="in-yt" aria-label="YouTube channels or live links" placeholder="e.g. @ludwig or https://www.youtube.com/watch?v=..." autocomplete="off"></div>
+  <label for="in-size">Message size in % (100 = normal; scales text, names, logos, badges and emotes)</label>
+  <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-logos" type="checkbox" checked style="width:auto;margin:0"> Show platform logos next to names</label>
+  <label>Text shadow</label>
+  <div class="row2">
+    <div><select id="in-shadow">
+      <option value="soft" selected>Soft (default)</option><option value="strong">Strong</option>
+      <option value="hard">Hard offset</option><option value="glow">Glow</option><option value="none">None</option></select></div>
+    <div><label for="in-shsize" style="margin:0 0 4px">Size (px)</label><input id="in-shsize" type="number" min="0" max="20" step="0.5" value="3"></div>
+    <div><label for="in-shcolor" style="margin:0 0 4px">Color</label><input id="in-shcolor" type="color" value="#000000"></div>
+  </div>
+  <label>Text outline</label>
+  <div class="row2">
+    <div><label for="in-olw" style="margin:0 0 4px">Width (px, 0 = none)</label><input id="in-olw" type="number" min="0" max="8" step="0.5" value="0"></div>
+    <div><label for="in-olcolor" style="margin:0 0 4px">Color</label><input id="in-olcolor" type="color" value="#000000"></div>
+  </div>
+  <label for="in-pvbg">Preview background (preview only, not saved)</label>
+  <select id="in-pvbg"><option value="#18181b">Dark</option><option value="#ffffff">White</option><option value="game">Busy (game-like)</option><option value="#2d6a3a">Green</option></select>
+  <div id="preview"></div>
+  <label for="in-anim">Entry animation for new messages</label>
+  <select id="in-anim" style="width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid #444;background:#1f1f28;color:#eee;font-size:15px">
+    <option value="slide" selected>Slide in from left (default)</option>
+    <option value="fade">Fade</option>
+    <option value="pop">Pop</option>
+    <option value="up">Slide up</option>
+    <option value="right">Slide in from right</option>
+    <option value="bounce">Bounce</option>
+    <option value="test1">Test 1 (list glides up)</option>
+    <option value="chatis">ChatIS original (smooth)</option>
+    <option value="none">Off</option>
+  </select>
+  <div class="err" id="err"></div>
+  <button id="copy">Copy link</button>
+  <div class="url" id="url"></div>
+  <div id="dl" style="display:none">
+    <h2>Download the app</h2>
+    <p class="dlnote">Run it on your own computer. Kick and TikTok usually work better this way than on the website.</p>
+    <div class="dlbtns">
+      <a class="dlbtn" href="/download/JustGamingChat-Windows.zip" download>Download for Windows</a>
+      <a class="dlbtn" href="/download/JustGamingChat-Mac.zip" download>Download for Mac</a>
+    </div>
+    <p class="beta"><b>Beta:</b> JustGamingChat is still in beta, so some things may not work or may change. If something breaks, try the website version, or check back for an update.</p>
+    <p class="dlnote">Needs <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">Node.js</a> (free) installed. Unzip, then double-click <b>start.bat</b> on Windows or <b>start.command</b> on Mac.</p>
+  </div>
+  <div class="credit">Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></div>
+</div>
+
+<div id="chat">
+  <div id="status"></div>
+  <div id="scroll"><div id="list"></div></div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================ CONFIG ============================
+   YouTube needs NO key when this page is opened from the local server (start.bat / node server.js).
+   Only if you open the bare .html file instead, add ?key=YOUR_YOUTUBE_DATA_API_KEY to the link. */
+var YT_API_KEY = "";
+var TOKEN_Q = (function () {      // for servers started with ACCESS_TOKEN: the overlay link carries &token=...
+  try { var t = new URLSearchParams(location.search).get("token"); return t && /^[\w.~-]{1,100}$/.test(t) ? "&token=" + encodeURIComponent(t) : ""; } catch (e) { return ""; }
+})();
+var SERVER = false;
+var SITE_PUBLIC = false;    // true when this page is served by a public website (shows the download area)
+var STOPPED = false;     // true once the local server went away: every connection is closed and nothing reconnects
+var CONNS = [];
+(function () {            // remember every socket / stream so they can all be closed in one go
+  var WS = window.WebSocket, ES = window.EventSource;
+  function track(o) { CONNS.push(o); if (CONNS.length > 60) CONNS = CONNS.filter(function (c) { return c.readyState !== 2 && c.readyState !== 3; }); if (STOPPED) { try { o.close(); } catch (e) {} } }
+  if (WS) { var W = function (u, p) { var o = p === undefined ? new WS(u) : new WS(u, p); track(o); return o; }; W.prototype = WS.prototype; ["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function (k, i) { W[k] = i; }); window.WebSocket = W; }
+  if (ES) { var E = function (u, o) { var x = new ES(u, o); track(x); return x; }; E.prototype = ES.prototype; ["CONNECTING","OPEN","CLOSED"].forEach(function (k, i) { E[k] = i; }); window.EventSource = E; }
+})();
+function stopAll() {
+  if (STOPPED) return; STOPPED = true;
+  CONNS.forEach(function (c) { try { c.close(); } catch (e) {} });
+  CONNS = [];
+}      // set to true at startup when the local server answers /api/ping
+var MAX_MESSAGES = 150;
+/* Kick has no official chat feed; its own website reads chat from this public Pusher socket.
+   Kick rotated the key in October 2026 (the old one, 32cbd69e..., is now refused with error 4001) and
+   may do it again. If Kick chat shows "chat key rejected", find the current key: open a live channel
+   on kick.com, press F12, Network tab, filter "WS", reload, and copy the part between /app/ and ?
+   in the ws-us2.pusher.com address. Then add &kickkey=THEKEY to your link. */
+var KICK_PUSHER_KEY = "34bf7a0ff419a2a775b9";
+var KICK_PUSHER_CLUSTER = "us2";   // part of the host name: ws-<cluster>.pusher.com (override with &kickcluster=)
+/* ================================================================ */
+
+// ---------- Logos (Twitch glitch + YouTube play button) ----------
+var LOGOS = {
+  twitch:
+    '<svg role="img" aria-label="Twitch" class="logo" viewBox="0 0 2400 2800" preserveAspectRatio="xMidYMid meet"><title>Twitch</title>' +
+    '<path fill="#9146FF" d="M500,0L0,500v1800h600v500l500-500h400l900-900V0H500z M2200,1300l-400,400h-400l-350,350v-350H600V200h1600V1300z"/>' +
+    '<path fill="#FFFFFF" d="M2200,1300l-400,400h-400l-350,350v-350H600V200h1600V1300z"/>' +
+    '<rect x="1700" y="550" fill="#9146FF" width="200" height="600"/><rect x="1150" y="550" fill="#9146FF" width="200" height="600"/></svg>',
+  youtube:
+    '<svg role="img" aria-label="YouTube" class="logo" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><title>YouTube</title>' +
+    '<path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/>' +
+    '<path fill="#FFFFFF" d="M9.6 15.6V8.4l6.2 3.6z"/></svg>',
+  tiktok:
+    '<svg role="img" aria-label="TikTok" class="logo" viewBox="-1 -1 26 26" preserveAspectRatio="xMidYMid meet"><title>TikTok</title>' +
+    '<path fill="#FE2C55" transform="translate(1 .8)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#25F4EE" transform="translate(-1 -.8)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#FFFFFF" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
+  kick:
+    '<svg role="img" aria-label="Kick" class="logo" viewBox="0 0 8 9" preserveAspectRatio="xMidYMid meet"><title>Kick</title>' +
+    '<path fill="#53FC18" d="M0 0H3V2H4V1H5V0H8V3H7V4H6V5H7V6H8V9H5V8H4V7H3V9H0Z"/></svg>'
+};
+
+// ---------- Twitch (anonymous IRC over WebSocket, no key needed) ----------
+function unescapeTag(v) {
+  return v.replace(/\\(.)/g, function (_, c) {
+    return c === ":" ? ";" : c === "s" ? " " : c === "r" ? "\r" : c === "n" ? "\n" : c === "\\" ? "\\" : c;
+  });
+}
+function parseTags(raw) {
+  var tags = {};
+  raw.split(";").forEach(function (pair) {
+    var eq = pair.indexOf("=");
+    if (eq === -1) tags[pair] = "";
+    else tags[pair.slice(0, eq)] = unescapeTag(pair.slice(eq + 1));
+  });
+  return tags;
+}
+function buildParts(text, emotesTag) {
+  if (!emotesTag) return [{ type: "text", value: text }];
+  var chars = Array.from(text), ranges = [];
+  emotesTag.split("/").forEach(function (group) {
+    var bits = group.split(":");
+    if (!bits[0] || !bits[1]) return;
+    bits[1].split(",").forEach(function (pos) {
+      var se = pos.split("-").map(Number);
+      if (Number.isInteger(se[0]) && Number.isInteger(se[1])) ranges.push({ start: se[0], end: se[1], id: bits[0] });
+    });
+  });
+  ranges.sort(function (a, b) { return a.start - b.start; });
+  var parts = [], cursor = 0;
+  ranges.forEach(function (r) {
+    if (r.start < cursor || r.end >= chars.length) return;
+    if (r.start > cursor) parts.push({ type: "text", value: chars.slice(cursor, r.start).join("") });
+    parts.push({
+      type: "emote",
+      name: chars.slice(r.start, r.end + 1).join(""),
+      url: "https://static-cdn.jtvnw.net/emoticons/v2/" + r.id + "/default/dark/1.0"
+    });
+    cursor = r.end + 1;
+  });
+  if (cursor < chars.length) parts.push({ type: "text", value: chars.slice(cursor).join("") });
+  return parts;
+}
+// Twitch sends no color for people who never picked one; Twitch itself then shows one of 15 default colors
+// chosen from the name. Do the same so those names are not plain gray.
+var TWITCH_DEFAULT_COLORS = ["#FF0000", "#0000FF", "#00FF00", "#B22222", "#FF7F50", "#9ACD32", "#FF4500", "#2E8B57", "#DAA520", "#D2691E", "#5F9EA0", "#1E90FF", "#FF69B4", "#8A2BE2", "#00FF7F"];
+function twitchDefaultColor(login) {
+  var n = String(login || "x").toLowerCase();
+  return TWITCH_DEFAULT_COLORS[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % TWITCH_DEFAULT_COLORS.length];
+}
+function parsePrivmsg(line) {
+  var rest = line, tags = {};
+  if (rest.charAt(0) === "@") {
+    var sp = rest.indexOf(" ");
+    tags = parseTags(rest.slice(1, sp));
+    rest = rest.slice(sp + 1);
+  }
+  var m = /^:([^!]+)![^ ]+ PRIVMSG #([^ ]+) :(.*)$/.exec(rest);
+  if (!m) return null;
+  var text = m[3];
+  var action = /^\u0001ACTION (.*)\u0001$/.exec(text);
+  if (action) text = action[1];
+  var KINDS = { broadcaster: "owner", moderator: "mod", vip: "vip", subscriber: "sub", founder: "sub" };
+  var badges = (tags["badges"] || "").split(",").filter(Boolean).map(function (id) {
+    return { id: id, kind: KINDS[id.split("/")[0]] || "other" };
+  });
+  return {
+    id: "twitch-" + (tags["id"] || m[1] + "-" + (tags["tmi-sent-ts"] || Date.now())),
+    platform: "twitch",
+    username: tags["display-name"] || m[1],
+    color: /^#[0-9a-f]{6}$/i.test(tags["color"] || "") ? tags["color"] : twitchDefaultColor(m[1]),
+    userId: tags["user-id"] || "",
+    roomId: tags["room-id"] || "",
+    channel: m[2].toLowerCase(),
+    badges: badges,
+    parts: buildParts(text, tags["emotes"]),
+    timestamp: Number(tags["tmi-sent-ts"]) || Date.now()
+  };
+}
+function connectTwitch(channels, h) {
+  var chans = (Array.isArray(channels) ? channels : [channels]).map(function (c) {
+    return String(c).trim().toLowerCase().replace(/^#/, "");
+  }).filter(Boolean);
+  var ws, stopped = false, retry = 0, timer;
+  function status(chan, state, detail) { h.onStatus({ platform: "twitch", channel: chan, state: state, detail: detail || "#" + chan }); }
+  function all(state, detail) { chans.forEach(function (c) { status(c, state, detail); }); }
+  function open() {
+    all("connecting");
+    ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+    ws.onopen = function () {
+      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 89999));
+      chans.forEach(function (c) { ws.send("JOIN #" + c); });   // one connection, every channel
+    };
+    ws.onmessage = function (ev) {
+      String(ev.data).split("\r\n").forEach(function (line) {
+        if (!line) return;
+        var jm;
+        if (line.indexOf("PING") === 0) ws.send("PONG" + line.slice(4));
+        // anchored on purpose: a chat message that merely contains "JOIN #x" must not count
+        else if ((jm = /^:[^ ]+ JOIN #(\S+)$/.exec(line))) { retry = 0; status(jm[1].toLowerCase(), "connected"); }
+        else if (/^:tmi\.twitch\.tv RECONNECT/.test(line)) ws.close();
+        else { var msg = parsePrivmsg(line); if (msg) h.onMessage(msg); }
+      });
+    };
+    ws.onerror = function () { all("error"); };
+    ws.onclose = function () {
+      if (stopped) return;
+      all("closed", "reconnecting");
+      timer = setTimeout(open, Math.min(30000, 1000 * Math.pow(2, retry++)));
+    };
+  }
+  open();
+  return { stop: function () { stopped = true; clearTimeout(timer); if (ws) ws.close(); } };
+}
+// "a, b #c" -> ["a","b","c"]  (lowercase, deduped, valid Twitch names only, max 20)
+function splitChannels(str) {
+  var seen = {}, out = [];
+  String(str || "").split(/[\s,;]+/).forEach(function (t) {
+    t = t.replace(/^#/, "").toLowerCase();
+    if (t && !seen[t]) { seen[t] = true; out.push(t); }
+  });
+  return out;
+}
+function isChannelName(t) { return /^[a-z0-9_]{1,25}$/.test(t); }
+function parseChannels(str) { return splitChannels(str).filter(isChannelName).slice(0, 20); }
+
+// ---------- YouTube (Data API v3 polling) ----------
+var YT_API = "https://www.googleapis.com/youtube/v3";
+function parseVideoId(input) {
+  var s = String(input || "").trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  try {
+    var url = new URL(s), v = url.searchParams.get("v");
+    if (v && /^[\w-]{11}$/.test(v)) return v;
+    var m = /^\/(?:live|embed|shorts|v)\/([\w-]{11})/.exec(url.pathname);
+    if (m) return m[1];
+    if (url.hostname === "youtu.be") {
+      var id = url.pathname.slice(1, 12);
+      if (/^[\w-]{11}$/.test(id)) return id;
+    }
+  } catch (e) { /* not a URL */ }
+  return null;
+}
+// Rainbow palette for YouTube names: bright and readable, never near white or black.
+var YT_COLORS = ["#ff5c5c", "#ff9a3c", "#ffd23f", "#7ddc5a", "#2fd6a0", "#3fd8ff",
+                 "#5b9dff", "#8b7bff", "#b86bff", "#ff6bd6", "#ff7aa8"];
+function ytColor(key) {            // same person always gets the same color
+  var h = 0;
+  for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return YT_COLORS[h % YT_COLORS.length];
+}
+// Keyless mode accepts a video ID/URL, an @handle or a channel URL; returns what to hand to the server.
+function parseYtTarget(input) {
+  var s = String(input || "").trim(), id = parseVideoId(s);
+  if (id) return id;
+  if (/^@[\w.-]+$/.test(s) || /^UC[\w-]{22}$/.test(s)) return s;
+  if (/^[\w.-]{2,40}$/.test(s)) return "@" + s;                 // plain channel name: DrDonutt -> @DrDonutt
+  try {
+    var path = new URL(s).pathname, m = /^\/(@[\w.-]+|channel\/UC[\w-]{22}|c\/[\w.-]+|user\/[\w.-]+)/.exec(path);
+    if (m) return /^(c|user)\//.test(m[1]) ? s : m[1].replace(/^channel\//, "");
+    m = /^\/([\w.-]{2,40})\/?(?:live|streams|featured|videos)?\/?$/.exec(path);          // old style youtube.com/ChannelName
+    if (m && !/^(watch|results|feed|playlist|shorts|live|embed|channel|c|user)$/.test(m[1])) return "@" + m[1];
+  } catch (e) { /* not a URL */ }
+  return null;
+}
+function ytToMessage(item) {
+  if (item.snippet.type !== "textMessageEvent") return null; // Super Chats etc. skipped
+  var d = item.snippet.textMessageDetails;
+  var text = (d && d.messageText) || item.snippet.displayMessage;
+  if (!text) return null;
+  var a = item.authorDetails, badges = [];
+  if (a.isChatOwner) badges.push({ kind: "owner" });
+  if (a.isChatModerator) badges.push({ kind: "mod" });
+  if (a.isChatSponsor) badges.push({ kind: "member" });
+  return {
+    id: "youtube-" + item.id,
+    platform: "youtube",
+    username: a.displayName,
+    userId: a.channelId || "",
+    color: ytColor(a.channelId || a.displayName),
+    badges: badges,
+    parts: [{ type: "text", value: text }],
+    timestamp: Date.parse(item.snippet.publishedAt) || Date.now()
+  };
+}
+function getJson(url) {
+  return fetch(url).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (body) {
+      if (!res.ok) {
+        var err = new Error((body.error && body.error.message) || "HTTP " + res.status);
+        err.reason = body.error && body.error.errors && body.error.errors[0] && body.error.errors[0].reason;
+        throw err;
+      }
+      return body;
+    });
+  });
+}
+function connectYouTube(videoInput, apiKey, h) {
+  var stopped = false, timer;
+  function fail(detail) { h.onStatus({ platform: "youtube", state: "error", detail: detail }); }
+  var videoId = parseVideoId(videoInput);
+  if (!videoId) { fail("Not a valid YouTube video ID or URL"); return { stop: function () {} }; }
+  if (!apiKey) { fail("Missing YouTube API key"); return { stop: function () {} }; }
+
+  h.onStatus({ platform: "youtube", state: "connecting" });
+  getJson(YT_API + "/videos?part=liveStreamingDetails,snippet&id=" + encodeURIComponent(videoId) + "&key=" + encodeURIComponent(apiKey))
+    .then(function (v) {
+      var it = v.items && v.items[0];
+      var liveChatId = it && it.liveStreamingDetails && it.liveStreamingDetails.activeLiveChatId;
+      if (!liveChatId) { fail(it ? "That video has no active live chat" : "Video not found"); return; }
+      if (h.onChannel && it.snippet) h.onChannel(it.snippet.channelId);
+      h.onStatus({ platform: "youtube", state: "connected", detail: videoId });
+      var pageToken, seen = {};
+      function poll() {
+        if (stopped) return;
+        var q = new URLSearchParams({ liveChatId: liveChatId, part: "snippet,authorDetails", maxResults: "200", key: apiKey });
+        if (pageToken) q.set("pageToken", pageToken);
+        getJson(YT_API + "/liveChat/messages?" + q.toString()).then(function (data) {
+          pageToken = data.nextPageToken;
+          (data.items || []).forEach(function (item) {
+            if (seen[item.id]) return;
+            seen[item.id] = true;
+            var msg = ytToMessage(item);
+            if (msg) h.onMessage(msg);
+          });
+          h.onStatus({ platform: "youtube", state: "connected", detail: videoId });
+          timer = setTimeout(poll, Math.max(data.pollingIntervalMillis || 5000, 3000));
+        }).catch(function (e) {
+          var delay = 15000;
+          if (e.reason === "liveChatEnded" || e.reason === "liveChatNotFound") {
+            h.onStatus({ platform: "youtube", state: "closed", detail: "Live chat ended" });
+            return;
+          }
+          if (e.reason === "quotaExceeded" || e.reason === "rateLimitExceeded") { fail("YouTube API quota exceeded"); delay = 60000; }
+          else fail(e.message);
+          if (!stopped) timer = setTimeout(poll, delay);
+        });
+      }
+      poll();
+    })
+    .catch(function (e) { fail(e.message); });
+  return { stop: function () { stopped = true; clearTimeout(timer); } };
+}
+
+// ---------- TikTok (through the local server; TikTok has no public chat feed) ----------
+function parseTiktok(str) {
+  var seen = {}, out = [];
+  String(str || "").split(/[\s,;]+/).forEach(function (t) {
+    t = t.replace(/^@/, "").toLowerCase();
+    if (/^[a-z0-9_.]{2,24}$/.test(t) && !seen[t]) { seen[t] = true; out.push(t); }
+  });
+  return out.slice(0, 10);
+}
+function connectTikTok(names, h) {
+  var list = [];
+  names.forEach(function (name) {
+    function st(state, detail) { h.onStatus({ platform: "tiktok", channel: name, state: state, detail: detail === undefined ? "@" + name : detail }); }
+    if (!SERVER) { st("error", "needs the local server (start.bat)"); return; }
+    st("connecting");
+    var es = new EventSource("/api/tiktok/stream?u=" + encodeURIComponent(name) + TOKEN_Q), stopped = false;
+    es.addEventListener("status", function (e) {
+      var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      st(d.state, d.detail);
+      if (d.state === "closed") { stopped = true; es.close(); }
+    });
+    es.addEventListener("message", function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      m.color = ytColor(m.userId || m.username); m.channel = name;
+      h.onMessage(m);
+    });
+    es.onerror = function () { if (!stopped) st("error", "lost the local server, retrying"); };
+    list.push({ stop: function () { stopped = true; es.close(); } });
+  });
+  return { stop: function () { list.forEach(function (x) { x.stop(); }); } };
+}
+
+// Keyless YouTube: the local server reads the chat and streams it to us (Server-Sent Events).
+function connectYouTubeServer(target, h) {
+  var es = null, stopped = false;
+  function fail(d) { h.onStatus({ platform: "youtube", state: "error", detail: d }); }
+  if (!target) { fail("Not a valid YouTube video, URL or @handle"); return { stop: function () {} }; }
+  h.onStatus({ platform: "youtube", state: "connecting" });
+  es = new EventSource("/api/yt/stream?v=" + encodeURIComponent(target) + TOKEN_Q);
+  es.addEventListener("status", function (e) {
+    var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+    h.onStatus({ platform: "youtube", state: d.state, detail: d.detail });
+    if (d.state === "closed") { stopped = true; es.close(); }          // chat ended: do not let EventSource reconnect on its own
+  });
+  es.addEventListener("channel", function (e) {
+    try { if (h.onChannel) h.onChannel(JSON.parse(e.data).channelId); } catch (x) {}
+  });
+  es.addEventListener("message", function (e) {
+    var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    m.color = ytColor(m.channelId || m.username);
+    m.userId = m.channelId || "";
+    h.onMessage(m);
+  });
+  es.onerror = function () { if (!stopped) h.onStatus({ platform: "youtube", state: "error", detail: "lost the local server, retrying" }); };  // EventSource retries by itself
+  return { stop: function () { stopped = true; es.close(); } };
+}
+
+// ---------- Kick (public Pusher socket) ----------
+// "xqc:668, trainwreckstv:123, 456" -> [{slug, id}]. A numeric chatroom ID is what the socket needs.
+function parseKick(str) {
+  var seen = {}, out = [];
+  String(str || "").split(/[\s,;]+/).forEach(function (t) {
+    var m = /^(?:([A-Za-z0-9_-]{1,40}):)?(\d+)$/.exec(t), slug = "", id = "";
+    if (m) { slug = (m[1] || "").toLowerCase(); id = m[2]; }
+    else if (/^[A-Za-z0-9_-]{1,40}$/.test(t)) slug = t.toLowerCase();
+    else return;
+    var key = id || slug;
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    out.push({ slug: slug.replace(/_/g, "-"), id: id });   // Kick slugs use "-" where names have "_"
+  });
+  return out.slice(0, 20);
+}
+function kickInvalid(str) {
+  return String(str || "").split(/[\s,;]+/).filter(function (t) {
+    return t && !/^(?:[A-Za-z0-9_-]{1,40}:)?\d+$/.test(t) && !/^[A-Za-z0-9_-]{1,40}$/.test(t);
+  });
+}
+// Kick sends emotes inline as [emote:ID:name]
+function kickParts(content) {
+  var parts = [], last = 0, re = /\[emote:(\d+):([^\]]+)\]/g, m;
+  while ((m = re.exec(content))) {
+    if (m.index > last) parts.push({ type: "text", value: content.slice(last, m.index) });
+    parts.push({ type: "emote", name: m[2], url: "https://files.kick.com/emotes/" + m[1] + "/fullsize" });
+    last = re.lastIndex;
+  }
+  if (last < content.length) parts.push({ type: "text", value: content.slice(last) });
+  return parts;
+}
+function kickToMessage(d, label) {
+  if (!d || typeof d !== "object") return null;
+  var inner = d.message && typeof d.message === "object" ? d.message : null;   // older payload shape nests the message
+  var content = typeof d.content === "string" ? d.content
+              : inner && typeof inner.message === "string" ? inner.message
+              : typeof d.message === "string" ? d.message : "";
+  var sender = d.sender || (inner && inner.sender) || {};
+  if (!content || !sender.username) return null;
+  var KINDS = { broadcaster: "owner", moderator: "mod", vip: "vip", subscriber: "sub", founder: "sub", og: "og", verified: "verified" };
+  var ident = sender.identity || {};
+  var badges = (ident.badges || []).map(function (b) { return { kind: KINDS[b.type] || "other", months: b.count }; });
+  var created = d.created_at || (inner && inner.created_at);
+  var id = d.id || (inner && inner.id) || sender.username + "-" + created;
+  return {
+    id: "kick-" + id,
+    platform: "kick",
+    username: sender.username,
+    userId: sender.id != null ? String(sender.id) : "",
+    color: ident.color || ytColor(sender.username),
+    roomId: "kick:" + (d.chatroom_id || (inner && inner.chatroom_id) || label),
+    channel: label,
+    badges: badges,
+    parts: kickParts(content),
+    timestamp: (typeof created === "number" ? created * 1000 : Date.parse(created)) || Date.now()
+  };
+}
+var kickSubBadges = {};   // "kick:<chatroomId>" -> [{months, url}] (the streamer's own sub badges)
+function kickSubUrl(roomId, months) {   // the badge for the highest month-tier the person has reached
+  var list = kickSubBadges[roomId], best = null;
+  if (!list) return null;
+  list.forEach(function (b) { if (b.months <= (months || 1) && (!best || b.months > best.months)) best = b; });
+  return best ? best.url : null;
+}
+function connectKick(items, key, cluster, h) {
+  var ws, stopped = false, retry = 0, timer;
+  function label(it) { return it.slug || "#" + it.id; }
+  function status(it, state, detail) {
+    h.onStatus({ platform: "kick", channel: label(it), state: state, detail: detail === undefined ? label(it) : detail });
+  }
+  function resolve(it) {
+    if (it.id && !SERVER) return Promise.resolve();
+    if (!it.slug) return Promise.resolve();
+    if (SERVER) {                                  // the local server can get past Kick's bot check
+      status(it, "connecting", "looking up " + it.slug);
+      return fetch("/api/kick/channel?slug=" + encodeURIComponent(it.slug) + TOKEN_Q)
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "HTTP " + r.status); return d; }); })
+        .then(function (d) {
+          if (!it.id) it.id = d.chatroomId;
+          if (d.subBadges && d.subBadges.length) kickSubBadges["kick:" + it.id] = d.subBadges;
+          if (d.userId && h.onKick) return h.onKick(it.id, d.userId);          // the channel's own 7TV emotes
+        })
+        .catch(function (e) {
+          if (!it.id) status(it, "error", "can't find " + it.slug + " (" + e.message + "). You can still use " + it.slug + ":ID");
+        });
+    }
+    return fetch("https://kick.com/api/v2/channels/" + encodeURIComponent(it.slug))   // bare .html file: Kick almost always refuses this
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (!d || !d.chatroom || !d.chatroom.id) throw new Error("no id"); it.id = String(d.chatroom.id); })
+      .catch(function () { status(it, "error", "can't look up the chatroom ID, use " + it.slug + ":ID, or open this through the local server"); });
+  }
+  function byChannel(name) {
+    var m = /^chatrooms\.(\d+)\.v2$/.exec(name || "");
+    return m && items.filter(function (it) { return it.id === m[1]; })[0];
+  }
+  function open() {
+    items.forEach(function (it) { if (it.id) status(it, "connecting"); });
+    ws = new WebSocket("wss://ws-" + cluster + ".pusher.com/app/" + key + "?protocol=7&client=js&version=8.4.0-rc2&flash=false");
+    var mine = ws, fatal = false;
+    ws.onmessage = function (ev) {
+      var f; try { f = JSON.parse(ev.data); } catch (e) { return; }
+      var data = f.data;
+      if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { /* leave as text */ } }
+      if (f.event === "pusher:connection_established") {
+        retry = 0;
+        Promise.all(items.map(resolve)).then(function () {
+          if (stopped || mine !== ws) return;
+          items.forEach(function (it) {
+            if (it.id) ws.send(JSON.stringify({ event: "pusher:subscribe", data: { auth: "", channel: "chatrooms." + it.id + ".v2" } }));
+          });
+        });
+      } else if (f.event === "pusher:error") {
+        // Pusher error codes 4000-4099 mean "do not reconnect with this configuration"
+        var code = data && data.code, why = (data && data.message) || "";
+        fatal = code >= 4000 && code < 4100;
+        var text = code === 4001
+          ? "Kick's chat key was rejected (4001). Kick changes it now and then: add &kickkey=NEWKEY to the link (how to find it is in the file's top comment)"
+          : "Kick chat error " + code + (why ? ": " + why : "");
+        items.forEach(function (it) { status(it, "error", text); });
+      } else if (f.event === "pusher:ping") {
+        ws.send(JSON.stringify({ event: "pusher:pong", data: {} }));
+      } else if (f.event === "pusher_internal:subscription_succeeded") {
+        var it = byChannel(f.channel); if (it) status(it, "connected");
+      } else if (f.event === "App\\Events\\ChatMessageEvent" || f.event === "App\\Events\\ChatMessageSentEvent") {
+        var room = byChannel(f.channel), msg = kickToMessage(data, room ? label(room) : "kick");
+        if (msg) h.onMessage(msg);
+      }
+    };
+    ws.onerror = function () { if (!fatal) items.forEach(function (it) { if (it.id) status(it, "error"); }); };
+    ws.onclose = function (ev) {
+      if (stopped || fatal) return;           // fatal: keep the error on screen instead of looping
+      items.forEach(function (it) { if (it.id) status(it, "closed", "reconnecting" + (ev && ev.code ? " (code " + ev.code + ")" : "")); });
+      timer = setTimeout(open, Math.min(30000, 1000 * Math.pow(2, retry++)));
+    };
+  }
+  open();
+  return { stop: function () { stopped = true; clearTimeout(timer); if (ws) ws.close(); } };
+}
+
+// ---------- 7TV name paints (custom name colors / gradients) ----------
+// 7TV users can wear a "paint" on their name. For each chatter we ask 7TV (one batched request every
+// ~150 ms) which paint they wear, fetch any paint we have not seen, and restyle their name. The row is
+// shown straight away in the normal color and switches to the paint as soon as 7TV answers.
+// Needs the chatter's platform ID: Twitch user-id, Kick user id, YouTube channel id.
+var PAINTS_ON = true;
+var PAINT_GQL = ["https://api.7tv.app/v3/gql", "https://7tv.io/v3/gql"];
+var paintUser = {};      // "twitch:123" -> paint id, or null for "no paint"
+var paintDef = {};       // paint id -> normalized paint
+var paintBadge = {};     // "twitch:123" -> 7TV badge id or null
+var badgeDef = {};       // badge id -> {url, title} or {url:null}
+var BADGES_Q = true;     // flips to false if 7TV rejects the badge part of the query
+var paintAsked = {};     // keys already requested
+var paintQueue = [], paintTimer = null, paintDead = false;
+var paintDone = {};      // key -> {p: promise, res: fn}: settles when that chatter's paint + 7TV badge are known (or lookup failed)
+var defP = {};           // paint/badge id -> promise while its definition is downloading
+var PAINT_WAIT = 60;     // ms: how long lookups are collected into one request
+(function () {           // remember who has which paint for a few hours (a refresh / scene switch then needs no 7TV round-trip)
+  try {
+    var c = JSON.parse(localStorage.getItem("mc1:paints") || "null");
+    if (c && Date.now() - c.t < 6 * 3600 * 1000) {
+      Object.keys(c.d || {}).forEach(function (k) { paintDef[k] = c.d[k]; });
+      Object.keys(c.b || {}).forEach(function (k) { badgeDef[k] = c.b[k]; });
+      Object.keys(c.u || {}).forEach(function (k) {          // only people whose paint / badge we can fully draw
+        var pid = c.u[k][0], bid = c.u[k][1];
+        if ((pid && !paintDef[pid]) || (bid && !badgeDef[bid])) return;
+        paintUser[k] = pid; paintBadge[k] = bid; paintAsked[k] = true;
+      });
+    }
+  } catch (e) { /* no storage: fine */ }
+})();
+var paintSaveT = null;
+function paintSave() {
+  if (paintSaveT) return;
+  paintSaveT = setTimeout(function () {
+    paintSaveT = null;
+    try {
+      var keys = Object.keys(paintUser).slice(-600), u = {}, d = {}, b = {};
+      keys.forEach(function (k) { u[k] = [paintUser[k], paintBadge[k] || null]; var pid = paintUser[k], bid = paintBadge[k];
+        if (pid && paintDef[pid] && paintDef[pid].css) d[pid] = paintDef[pid];
+        if (bid && badgeDef[bid] && badgeDef[bid].url) b[bid] = badgeDef[bid]; });
+      localStorage.setItem("mc1:paints", JSON.stringify({ t: Date.now(), u: u, d: d, b: b }));
+    } catch (e) { /* full or blocked */ }
+  }, 3000);
+}
+var PAINT_FIELDS = "id name function color angle shape image_url repeat stops { at color } shadows { x_offset y_offset radius color }";
+function gql(query) {
+  var i = 0;
+  function go() {
+    return fetch(PAINT_GQL[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: query }) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(function (e) { if (++i < PAINT_GQL.length) return go(); throw e; });
+  }
+  return go();
+}
+function rgba(c) {            // 7TV packs colors as a signed 32-bit RRGGBBAA number
+  var n = (Number(c) >>> 0);
+  return "rgba(" + ((n >>> 24) & 255) + "," + ((n >>> 16) & 255) + "," + ((n >>> 8) & 255) + "," + ((n & 255) / 255).toFixed(3) + ")";
+}
+function paintCss(d) {        // paint -> {style props}, or null when we cannot draw it
+  var out = {}, fn = String(d.function || "").toUpperCase().replace(/-/g, "_");
+  var stops = (d.stops || []).map(function (t) { return rgba(t.color) + " " + (Math.max(0, Math.min(1, Number(t.at) || 0)) * 100).toFixed(2) + "%"; }).join(", ");
+  if (fn === "LINEAR_GRADIENT" && stops) {
+    out.backgroundImage = (d.repeat ? "repeating-linear-gradient(" : "linear-gradient(") + (Number(d.angle) || 0) + "deg, " + stops + ")";
+  } else if (fn === "RADIAL_GRADIENT" && stops) {
+    out.backgroundImage = (d.repeat ? "repeating-radial-gradient(" : "radial-gradient(") + (d.shape === "circle" ? "circle" : "ellipse") + ", " + stops + ")";
+  } else if (fn === "URL" && /^https:\/\//.test(d.image_url || "")) {
+    out.backgroundImage = "url(" + JSON.stringify(d.image_url) + ")"; out.backgroundSize = "cover";
+  } else if (d.color != null) {
+    out.color = rgba(d.color); return out;                         // plain solid color paint
+  } else return null;
+  var sh = (d.shadows || []).map(function (x) { return "drop-shadow(" + (+x.x_offset || 0) + "px " + (+x.y_offset || 0) + "px " + (+x.radius || 0) + "px " + rgba(x.color) + ")"; });
+  out.filter = sh.length ? sh.join(" ") : "drop-shadow(0 0 2px #000)";
+  out.webkitBackgroundClip = out.backgroundClip = "text";
+  out.webkitTextFillColor = "transparent";
+  out.textShadow = "none";
+  return out;
+}
+function badgeUrl(d) {       // 7TV badge image: host.url is protocol-less, e.g. //cdn.7tv.app/badge/<id>
+  var h = d.host || {}, files = h.files || [], f = null;
+  files.forEach(function (x) { if (!f && /^2x\./i.test(x.name) && /webp/i.test(x.format || x.name)) f = x; });
+  files.forEach(function (x) { if (!f && /^2x\./i.test(x.name)) f = x; });
+  if (!h.url) return null;
+  return (/^\/\//.test(h.url) ? "https:" : "") + h.url + "/" + (f ? f.name : "2x");
+}
+function badge7tvNode(id) {
+  var d = id && badgeDef[id]; if (!d || !d.url) return null;
+  var span = document.createElement("span"); span.className = "badge-img b7tv"; span.title = d.title;
+  var img = document.createElement("img"); img.src = d.url; img.alt = "7TV"; span.appendChild(img);
+  return span;
+}
+function paintApply(node, id) {
+  var d = id && paintDef[id], css = d && d.css;
+  if (!css) return;
+  Object.keys(css).forEach(function (k) { node.style[k] = css[k]; });
+}
+function paintFixRow(row) {   // give one row its paint / 7TV badge if they became known after it was built
+  var key = row.getAttribute("data-pu"), n = row.querySelector(".name");
+  if (!key || !n) return;
+  if (!n.getAttribute("data-painted") && paintUser[key] && paintDef[paintUser[key]] && paintDef[paintUser[key]].css) {
+    paintApply(n, paintUser[key]); n.setAttribute("data-painted", "1");
+  }
+  if (!n.getAttribute("data-b7")) {
+    var bn = badge7tvNode(paintBadge[key]);
+    if (bn) { row.insertBefore(bn, n); n.setAttribute("data-b7", "1"); }
+  }
+}
+function paintRefresh() {     // restyle every name on screen whose paint just became known
+  var rows = document.querySelectorAll(".row[data-pu]");
+  for (var i = 0; i < rows.length; i++) paintFixRow(rows[i]);
+}
+function paintSettle(keys) { keys.forEach(function (k) { if (paintDone[k]) paintDone[k].res(); }); }
+function paintFlush() {
+  paintTimer = null;
+  var batch = paintQueue.splice(0, 40);
+  if (paintQueue.length) paintTimer = setTimeout(paintFlush, PAINT_WAIT);
+  if (!batch.length) return;
+  var q = "query {" + batch.map(function (k, i) {
+    var p = k.split(":");
+    return " u" + i + ': userByConnection(platform: ' + p[0].toUpperCase() + ', id: "' + p[1] + '") { style { paint_id' + (BADGES_Q ? " badge_id" : "") + ' } }';
+  }).join("") + " }";
+  gql(q).then(function (res) {
+    if (res && res.errors && !(res.data && Object.keys(res.data).length) && BADGES_Q) {    // badge_id rejected: paints only
+      BADGES_Q = false;
+      batch.forEach(function (k) { delete paintAsked[k]; });
+      paintQueue = batch.concat(paintQueue); paintFlush(); return null;
+    }
+    var data = (res && res.data) || {}, need = [], needB = [];
+    batch.forEach(function (k, i) {
+      var u = data["u" + i], pid = u && u.style && u.style.paint_id, bid = u && u.style && u.style.badge_id;
+      paintUser[k] = pid || null; paintBadge[k] = bid || null;
+      if (pid && !paintDef[pid] && need.indexOf(pid) < 0) need.push(pid);
+      if (bid && !badgeDef[bid] && needB.indexOf(bid) < 0) needB.push(bid);
+    });
+    var jobs = [];
+    batch.forEach(function (k) {         // a definition another request is still fetching: wait for it too
+      var pid = paintUser[k], bid = paintBadge[k];
+      if (pid && defP[pid]) jobs.push(defP[pid]);
+      if (bid && defP[bid]) jobs.push(defP[bid]);
+    });
+    if (need.length) {
+      need.forEach(function (id) { paintDef[id] = { css: null }; });       // reserve: do not ask twice
+      var pj = gql('query { cosmetics(list: ' + JSON.stringify(need) + ') { paints { ' + PAINT_FIELDS + ' } } }').then(function (r) {
+        var list = (r && r.data && r.data.cosmetics && r.data.cosmetics.paints) || [];
+        list.forEach(function (d) { if (d && d.id) paintDef[d.id] = { css: paintCss(d) }; });
+      }).catch(function () {});
+      need.forEach(function (id) { defP[id] = pj; });
+      jobs.push(pj);
+    }
+    if (needB.length) {          // separate request so a problem with badges can never cost us the paints
+      needB.forEach(function (id) { badgeDef[id] = { url: null }; });
+      var bj = gql('query { cosmetics(list: ' + JSON.stringify(needB) + ') { badges { id name tooltip host { url files { name format } } } } }').then(function (r) {
+        var list = (r && r.data && r.data.cosmetics && r.data.cosmetics.badges) || [];
+        list.forEach(function (d) { if (d && d.id) badgeDef[d.id] = { url: badgeUrl(d), title: d.tooltip || d.name || "7TV badge" }; });
+      }).catch(function () {});
+      needB.forEach(function (id) { defP[id] = bj; });
+      jobs.push(bj);
+    }
+    return Promise.all(jobs);
+  }).then(function (x) { if (x !== null) { paintRefresh(); paintSettle(batch); paintSave(); } }).catch(function () {
+    batch.forEach(function (k) { if (!(k in paintUser)) paintUser[k] = null; });   // 7TV unreachable: keep normal colors
+    paintSettle(batch);
+  });
+}
+function paintWatch(row, name, m) {
+  if (!PAINTS_ON || !m.userId || m.platform === "tiktok" || !/^[\w-]{1,40}$/.test(m.userId)) return;
+  var key = m.platform + ":" + m.userId;
+  row.setAttribute("data-pu", key);
+  var pid = paintUser[key];
+  if (pid && paintDef[pid] && paintDef[pid].css) { paintApply(name, pid); name.setAttribute("data-painted", "1"); }
+  var bn = badge7tvNode(paintBadge[key]);
+  if (bn) { row.insertBefore(bn, name); name.setAttribute("data-b7", "1"); }
+  if (key in paintAsked) return;
+  paintAsked[key] = true; paintQueue.push(key);
+  if (!paintTimer) paintTimer = setTimeout(paintFlush, PAINT_WAIT);
+}
+// Resolves when this chatter's paint + 7TV badge are known. Starts the lookup if nobody has yet.
+function paintReady(m) {
+  if (!PAINTS_ON || !m.userId || m.platform === "tiktok" || !/^[\w-]{1,40}$/.test(m.userId)) return Promise.resolve();
+  var key = m.platform + ":" + m.userId;
+  var pid = paintUser[key], bid = paintBadge[key];
+  if (key in paintUser && !(pid && defP[pid]) && !(bid && defP[bid])) return Promise.resolve();   // already fully known
+  if (!paintDone[key]) {
+    var d = {}; d.p = new Promise(function (r) { d.res = r; }); paintDone[key] = d;
+    d.p.then(function () { setTimeout(function () { delete paintDone[key]; }, 0); });
+  }
+  if (!(key in paintAsked)) { paintAsked[key] = true; paintQueue.push(key); if (!paintTimer) paintTimer = setTimeout(paintFlush, PAINT_WAIT); }
+  return paintDone[key].p;
+}
+
+// ---------- Several YouTube streams ----------
+// "a, b" -> ["a","b"]; each item is a video ID/URL, an @handle or a channel ID. Returns {ok:[normalized], bad:[raw]}.
+function parseYtList(str) {
+  var ok = [], bad = [], seen = {};
+  String(str || "").split(/[\s,;]+/).forEach(function (tok) {
+    if (!tok) return;
+    var t = parseYtTarget(tok);
+    if (!t) bad.push(tok); else if (!seen[t]) { seen[t] = true; ok.push(t); }
+  });
+  return { ok: ok.slice(0, 10), bad: bad };
+}
+
+// ---------- Size ----------
+// size=150 (percent) or size=1.5 (multiplier); scales text, names, logos, badges and emotes together.
+function parseSize(v) {
+  var n = parseFloat(v);
+  if (!isFinite(n) || n <= 0) return 1;
+  if (n > 8) n = n / 100;
+  return Math.min(4, Math.max(0.4, n));
+}
+
+// ---------- Entry animation ----------
+var ANIMS = ["slide", "fade", "pop", "up", "right", "bounce", "test1", "chatis"];
+function parseAnim(v) {
+  v = String(v == null ? "slide" : v).toLowerCase();
+  if (v === "0" || v === "off" || v === "none") return "none";
+  if (v === "1" || v === "on") return "slide";
+  return ANIMS.indexOf(v) !== -1 ? v : "slide";
+}
+
+// ---------- Badges (images) ----------
+var ytMemberBadge = ""; // optional image for YouTube members (?ytbadge=...)
+var badgeGlobal = {};   // "moderator/1" -> image url (Twitch global badges)
+var badgeRooms = {};    // twitch room id -> that channel's own badge set (custom sub badges etc.)
+var BADGE_PATHS = {
+  wrench: "M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z",
+  star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+  gem: "M12 2L2 9l10 13L22 9z"
+};
+// Built-in fallback icons, used when a platform has no badge image to give us
+var BADGE_FALLBACK = {
+  "twitch:owner":  ["#E91916", "star"],
+  "twitch:mod":    ["#00AD03", "wrench"],
+  "twitch:vip":    ["#E005B9", "gem"],
+  "twitch:sub":    ["#8205B4", "star"],
+  "kick:owner":    ["#1EA500", "star"],
+  "kick:mod":      ["#2F6BFF", "wrench"],
+  "kick:vip":      ["#E005B9", "gem"],
+  "kick:sub":      ["#2E8B00", "star"],
+  "kick:og":       ["#E8A200", "star"],
+  "kick:verified": ["#2F9BFF", "gem"],
+  "tiktok:mod":    ["#2F6BFF", "wrench"],
+  "tiktok:sub":    ["#FE2C55", "star"],
+  "youtube:owner": ["#E8A200", "star"],
+  "youtube:mod":   ["#5E84F1", "wrench"],
+  "youtube:member":["#2BA640", "star"]
+};
+function badgeLabel(kind) {
+  return { owner: "Owner", mod: "Moderator", vip: "VIP", sub: "Subscriber", member: "Member", og: "OG", verified: "Verified" }[kind] || "Badge";
+}
+function badgeNode(b, platform, roomId) {
+  var span = document.createElement("span");
+  span.className = "badge-img";
+  span.title = badgeLabel(b.kind);
+  var url = b.id && ((badgeRooms[roomId] && badgeRooms[roomId][b.id]) || badgeGlobal[b.id]);
+  if (!url && b.url) url = b.url;                                   // image supplied by the source (YouTube member badge)
+  if (!url && platform === "kick" && b.kind === "sub") url = kickSubUrl(roomId, b.months);
+  if (!url && platform === "youtube" && b.kind === "member" && ytMemberBadge) url = ytMemberBadge;
+  if (url) {
+    var img = document.createElement("img");
+    img.src = url; img.alt = badgeLabel(b.kind);
+    span.appendChild(img);
+    return span;
+  }
+  var fb = BADGE_FALLBACK[platform + ":" + b.kind];
+  if (!fb) return null;                       // unknown badge with no image: skip
+  span.innerHTML = '<svg viewBox="0 0 24 24" role="img" aria-label="' + badgeLabel(b.kind) + '"><rect width="24" height="24" rx="4" fill="' + fb[0] +
+    '"/><g transform="translate(4 4) scale(.667)"><path fill="#fff" d="' + BADGE_PATHS[fb[1]] + '"/></g></svg>'; // static trusted markup
+  return span;
+}
+// Twitch shut down its old badges.twitch.tv API in 2023. ivr.fi serves the same badge data without a login
+// (Helix format: set_id + versions[].image_url_2x), so we read that.
+function loadBadgeSet(url) {
+  return cachedLookup(url, function () { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (d) {
+    var out = {}, sets = Array.isArray(d) ? d : (d && d.data) || [];
+    sets.forEach(function (set) {
+      (set.versions || []).forEach(function (v) {
+        out[set.set_id + "/" + v.id] = v.image_url_2x || v.image_url_1x || v.image_url_4x;
+      });
+    });
+    return out;
+  }).catch(function () { return {}; }); });
+}
+
+// ---------- 7TV emotes ----------
+var emoteGlobal = {};   // 7TV global set: name -> url
+var emoteRooms = {};    // twitch room id (or "yt") -> that channel's own 7TV set
+// Remember emote and badge lists for 30 minutes (localStorage) so a refresh or an OBS scene switch
+// starts instantly instead of re-downloading everything. Failed or empty lookups are never remembered.
+var CACHE_TTL = 30 * 60 * 1000;
+function cachedLookup(url, produce) {
+  var key = "mc1:" + url, hit = null;
+  try { hit = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { hit = null; }
+  if (hit && Date.now() - hit.t < CACHE_TTL) return Promise.resolve(hit.d);
+  return produce().then(function (d) {
+    if (d && Object.keys(d).length) { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) { /* full or blocked: fine */ } }
+    return d;
+  });
+}
+function load7tvSet(url) {
+  return cachedLookup(url, function () {
+    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      var list = d.emotes || (d.emote_set && d.emote_set.emotes) || [], out = {};
+      list.forEach(function (e) {
+        if (e && e.id && e.name) out[e.name] = "https://cdn.7tv.app/emote/" + e.id + "/2x.webp";
+      });
+      return out;
+    }).catch(function () { return {}; });          // 7TV down or channel has none: just show plain text
+  });
+}
+function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function emoteUrl(key, name) {                   // that channel's own emotes first, then global
+  var own = emoteRooms[key];
+  if (own && has(own, name)) return own[name];
+  return has(emoteGlobal, name) ? emoteGlobal[name] : null;
+}
+// Turn plain words that match an emote name into emote parts
+function applyEmotes(parts, key) {
+  var out = [];
+  parts.forEach(function (p) {
+    if (p.type !== "text") { out.push(p); return; }
+    var buf = "";
+    p.value.split(/(\s+)/).forEach(function (tok) {
+      var url = tok && !/^\s+$/.test(tok) ? emoteUrl(key, tok) : null;
+      if (url) {
+        if (buf) { out.push({ type: "text", value: buf }); buf = ""; }
+        out.push({ type: "emote", name: tok, url: url });
+      } else buf += tok;
+    });
+    if (buf) out.push({ type: "text", value: buf });
+  });
+  return out;
+}
+
+// ---------- UI ----------
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text; // textContent only: chat can never inject HTML
+  return n;
+}
+function renderRow(m) {
+  var row = el("div", "row");
+  row.setAttribute("data-id", m.id);
+  row.setAttribute("data-ts", String(m.timestamp));
+  var logo = el("span", "rlogo"); logo.style.display = "inline-flex"; logo.innerHTML = LOGOS[m.platform]; // static trusted SVG
+  row.appendChild(logo);                       // logo first, before the name
+  m.badges.forEach(function (b) { var n = badgeNode(b, m.platform, m.roomId); if (n) row.appendChild(n); });
+  var name = el("span", "name", m.username); name.style.color = m.color || "#ddd";
+  row.appendChild(name);
+  paintWatch(row, name, m);
+  row.appendChild(el("span", "colon", ":"));
+  var text = el("span", "text");
+  var emoteKey = m.platform === "youtube" ? "yt:" + (m.channel || "") : (m.roomId || "ch:" + m.channel);
+  applyEmotes(m.parts, emoteKey).forEach(function (p) {
+    if (p.type === "emote") {
+      var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name;
+      text.appendChild(img);
+    } else text.appendChild(document.createTextNode(p.value));
+  });
+  row.appendChild(text);
+  return row;
+}
+// ---------- Shadow / outline ----------
+var SHADOW_DEFAULT_SIZE = { soft: 3, strong: 3, hard: 2, glow: 6 };
+function validHex(c) { return /^#?[0-9a-f]{6}$/i.test(c || "") ? "#" + String(c).replace("#", "").toLowerCase() : null; }
+function parseLook(q) {         // from URL params (or setup fields via a fake getter)
+  var st = String(q.get("shadow") || "soft").toLowerCase();
+  if (!(st in { soft: 1, strong: 1, hard: 1, glow: 1, none: 1 })) st = "soft";
+  var ss = parseFloat(q.get("shsize")); if (!(ss >= 0)) ss = SHADOW_DEFAULT_SIZE[st] || 0; ss = Math.min(20, ss);
+  var ow = parseFloat(q.get("outline")); if (!(ow >= 0)) ow = 0; ow = Math.min(8, ow);
+  return { shadow: st, shsize: ss, shcolor: validHex(q.get("shcolor")) || "#000000", outline: ow, olcolor: validHex(q.get("olcolor")) || "#000000" };
+}
+function applyLook(node, look, size) {       // sets CSS variables the .row rule reads; size = the overlay's size multiplier
+  var z = size || 1, c = look.shcolor, s = look.shsize * z, v;
+  if (look.shadow === "none" || s <= 0) v = "none";
+  else if (look.shadow === "hard") v = s + "px " + s + "px 0 " + c;
+  else if (look.shadow === "strong") v = "0 0 " + s + "px " + c + ", 0 0 " + s + "px " + c + ", 0 0 " + s + "px " + c;
+  else if (look.shadow === "glow") v = "0 0 " + (s * 2) + "px " + c + ", 0 0 " + s + "px " + c;
+  else v = "0 0 " + s + "px " + c;
+  node.style.setProperty("--tsh", v);
+  node.style.setProperty("--tso", look.outline > 0 ? (look.outline * z) + "px " + look.olcolor : "0");
+}
+function startChat(opts) {
+  document.body.className = "live";
+  var nr = document.createElement("meta"); nr.name = "robots"; nr.content = "noindex"; document.head.appendChild(nr);   // overlay links are not for search engines
+  document.body.setAttribute("data-anim", opts.anim);
+  document.body.style.setProperty("--sz", String(opts.size));
+  applyLook(document.body, opts.look, opts.size);
+  document.body.classList.toggle("no-logos", !opts.logos);
+  if (opts.bg) document.body.style.background = opts.bg;
+  PAINTS_ON = opts.paints;
+  ytMemberBadge = opts.ytbadge;
+  var scroll = document.getElementById("scroll");
+  var statusEl = document.getElementById("status");
+  if (!opts.status) statusEl.className = "hidden";
+  var statuses = {}, ids = {};
+
+  var YT_DRIP_MS = opts.pace;     // normal pace: one message per 0.1 s (pace=0: show everything instantly)
+  var globalBadgesP = null;
+  function ensureGlobalBadges() {
+    if (!globalBadgesP) globalBadgesP = loadBadgeSet("https://api.ivr.fi/v2/twitch/badges/global").then(function (o) { badgeGlobal = o; });
+    return globalBadgesP;
+  }
+  var global7tv = load7tvSet("https://7tv.io/v3/emote-sets/global").then(function (o) { emoteGlobal = o; });
+  var ytGate = Promise.race([global7tv, delay(2000)]);
+
+  // Each Twitch channel has its own badges and 7TV emotes. Hold its first messages (max 2 s) while they load.
+  var rooms = {};
+  function loadRoom(roomId, login, r) {
+    var done = false;
+    function finish() { if (done) return; done = true; r.ready = true; r.hold.splice(0).forEach(gate); }
+    setTimeout(finish, 2000);             // never hold chat longer than 2 s; fallback icons cover the gap
+    var jobs = [ensureGlobalBadges(), global7tv];
+    if (roomId && login) {
+      jobs.push(loadBadgeSet("https://api.ivr.fi/v2/twitch/badges/channel?login=" + encodeURIComponent(login)).then(function (o) { badgeRooms[roomId] = o; }));
+    }
+    if (roomId) {
+      jobs.push(load7tvSet("https://7tv.io/v3/users/twitch/" + encodeURIComponent(roomId)).then(function (o) { emoteRooms[roomId] = o; }));
+    }
+    Promise.all(jobs).then(finish, finish);
+  }
+
+  var list = document.getElementById("list");
+  // Test 1 (modelled on a reference chat recording): new rows are revealed from below the bottom edge
+  // while the whole list glides up, quick ease-out. No fade or sideways move.
+  // One requestAnimationFrame loop owns the motion: each new row just adds its height to a pending
+  // offset that decays smoothly toward 0. (The earlier version restarted a CSS transition for every
+  // row and forced a layout each time, which stuttered when messages came faster than ~7 per second.)
+  var GLIDE_TAU = 45, glideOff = 0, glideRaf = 0, glideLast = 0;
+  function glideStep(t) {
+    var dt = Math.min(64, Math.max(0, t - glideLast)); glideLast = t;
+    glideOff *= Math.exp(-dt / GLIDE_TAU);
+    if (glideOff < 0.4) { glideOff = 0; glideRaf = 0; list.style.transform = ""; return; }
+    list.style.transform = "translateY(" + glideOff.toFixed(2) + "px)";
+    glideRaf = requestAnimationFrame(glideStep);
+  }
+  function glide(h) {
+    glideOff = Math.min(glideOff + h, scroll.clientHeight);   // never more than a screen away
+    list.style.transform = "translateY(" + glideOff.toFixed(2) + "px)";   // same frame as the insert: no flash
+    if (!glideRaf) { glideLast = performance.now(); glideRaf = requestAnimationFrame(glideStep); }
+  }
+  // "ChatIS original": the smooth animation of ChatIS v2 (github.com/IS2511/ChatIS-v2, script.js "update"),
+  // reproduced. Every 200 ms all waiting messages are measured, an empty spacer grows from 0 to their total
+  // height over 150 ms with jQuery's default "swing" easing (pushing the older lines up), and when it is
+  // done the spacer is swapped for the real lines. The new lines do not fade or slide, they simply fill
+  // the space that was opened for them.
+  function chatisAdd(rows) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;left:0;width:" + list.clientWidth + "px";
+    rows.forEach(function (r) { probe.appendChild(r); });
+    list.appendChild(probe);
+    var h = probe.offsetHeight;                      // measure while hidden
+    list.removeChild(probe);
+    var sp = document.createElement("div"), done = false, t0 = performance.now(), D = 150;
+    sp.style.height = "0px"; list.appendChild(sp);
+    function finish() {
+      if (done) return; done = true;
+      rows.forEach(function (r) { list.insertBefore(r, sp); });
+      list.removeChild(sp);
+      var cap = keepRows();
+      while (list.children.length > cap) list.removeChild(list.firstChild);
+    }
+    function step(t) {
+      if (done) return;
+      var p = Math.min(1, (t - t0) / D);
+      sp.style.height = (h * (0.5 - Math.cos(p * Math.PI) / 2)).toFixed(2) + "px";     // jQuery "swing"
+      if (p < 1) requestAnimationFrame(step); else finish();
+    }
+    if (document.hidden || !h) finish(); else requestAnimationFrame(step);
+    setTimeout(finish, 600);                         // never lose messages if frames are not being drawn
+  }
+  function rowOf(m) {            // the row built in the background by the ready gate, or a fresh one
+    var row = m._row || renderRow(m); m._row = null;
+    paintFixRow(row);             // paint / 7TV badge that arrived while it waited in the queue
+    return row;
+  }
+  // Add a group of rows in one go (one layout, one scroll, one glide).
+  function addRows(batch) {
+    if (opts.anim === "chatis") { chatisAdd(batch.map(rowOf)); return; }
+    var pinned = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 150;
+    var fast = queue.length > 12, rows = [];
+    batch.forEach(function (m, i) {
+      var row = rowOf(m);
+      if (fast) row.className += " fast";
+      if (i && opts.anim !== "test1") row.style.animationDelay = (i * 30) + "ms";   // stagger rows that land together
+      list.appendChild(row);           // always added at the bottom
+      rows.push(row);
+    });
+    // Keep only about what fits on screen (plus a buffer). Hundreds of off-screen rows full of
+    // animated emotes can bog the page down until animations stop drawing.
+    var cap = keepRows();
+    while (list.children.length > cap) list.removeChild(list.firstChild);
+    if (opts.anim === "test1") {
+      var h = 0; rows.forEach(function (r) { h += r.offsetHeight; });
+      glide(h);
+    } else if (pinned) scroll.scrollTop = scroll.scrollHeight;
+  }
+  // ONE paced queue for every platform. Chat can arrive in huge bursts. Rendering them all in the same
+  // instant makes every animation play at once, so rows are released 100 ms apart, speeding up only when a
+  // backlog builds so chat never falls more than ~1.5 s behind. When it must go faster than one row per
+  // ~33 ms, rows go out in small groups (staggered) instead of in a rush of tiny timers.
+  // Backlog older than a screenful is dropped: it would be scrolled out of view before anyone saw it.
+  var queue = [], qTimer = null, lastShown = 0, qDue = 0;
+  function keepRows() { return Math.min(MAX_MESSAGES, Math.max(40, Math.ceil(scroll.clientHeight / (20 * opts.size)) + 15)); }
+  var MAX_LAG_MS = opts.pace ? 600 : 0;   // a backlog is worked off so the oldest waiting message is never held much longer than this
+  function gapFor(n) {
+    if (!opts.pace) return 0;
+    var age = Date.now() - (queue[0] ? queue[0]._q : Date.now());
+    return Math.max(8, Math.min(YT_DRIP_MS, Math.floor((MAX_LAG_MS - age) / Math.max(n, 1))));
+  }
+  function groupFor(gap) { return !gap ? 1e9 : gap >= 33 ? 1 : Math.min(6, Math.ceil(33 / gap)); }
+  function schedule() {
+    if (qTimer || !queue.length) return;
+    var gap = gapFor(queue.length);
+    var wait = gap ? Math.max(0, gap * groupFor(gap) - (Date.now() - lastShown)) : 0;
+    if (opts.anim === "chatis") wait = Math.max(0, 200 - (Date.now() - lastShown));      // ChatIS ticks every 200 ms
+    qDue = Date.now() + wait;
+    qTimer = setTimeout(pump, wait);
+  }
+  function pump() {
+    qTimer = null;
+    var gap = gapFor(queue.length), k = groupFor(gap);
+    // Timers run late when the page is in a background tab, an OBS source that is not on screen, or the
+    // machine is busy (a background tab may fire once a second). Release however many messages were due
+    // meanwhile instead of one, so chat never falls behind and then dumps a pile with no animation.
+    if (gap) k = Math.max(k, 1 + Math.floor(Math.max(0, Date.now() - qDue) / gap));   // how late the timer fired
+    if (document.hidden) k = queue.length;               // nobody can see it: do not hold anything back
+    if (opts.anim === "chatis") k = queue.length;       // everything that arrived since the last tick, together
+    var batch = queue.splice(0, k);
+    if (batch.length) { lastShown = Date.now(); addRows(batch); }
+    schedule();
+  }
+  // READY GATE: a message is not shown until what it needs is loaded: the chatter's 7TV name paint and
+  // badge, and every image in the row (platform badges, 7TV badge, emotes). The row is built once, in the
+  // background, and reused for display. Messages still appear in the order they arrived, and nothing is
+  // held longer than opts.hold ms (default 1500; hold=0 turns the gate off), so a slow image can never
+  // freeze chat. Chatters / emotes seen before are cached, so most messages pass straight through.
+  var pending = [];
+  function imgsReady(row, until) {
+    var imgs = Array.prototype.slice.call(row.querySelectorAll("img")).filter(function (i) { return !(i.complete && i.naturalWidth); });
+    if (!imgs.length) return Promise.resolve();
+    return Promise.race([Promise.all(imgs.map(function (i) {
+      return new Promise(function (res) {
+        if (i.complete) return res();       // finished (loaded or failed)
+        i.addEventListener("load", res, { once: true }); i.addEventListener("error", res, { once: true });
+      });
+    })), delay(Math.max(0, until - Date.now()))]);
+  }
+  function drainPending() {
+    while (pending.length && pending[0]._ok) enqueue(pending.shift());
+  }
+  function gate(m) {
+    if (!opts.hold) { enqueue(m); return; }
+    var until = Date.now() + opts.hold;
+    m._ok = false; pending.push(m);
+    var fin = false;
+    function done() { if (fin) return; fin = true; m._ok = true; drainPending(); }
+    var cap = setTimeout(done, opts.hold);
+    paintReady(m).then(function () {
+      if (fin) return;
+      try { m._row = renderRow(m); } catch (e) { m._row = null; }
+      return m._row ? imgsReady(m._row, until) : null;
+    }).then(function () { clearTimeout(cap); done(); }, function () { clearTimeout(cap); done(); });
+  }
+  function enqueue(m) {
+    m._q = Date.now();
+    queue.push(m);
+    var extra = queue.length - keepRows();
+    if (extra > 0) queue.splice(0, extra);
+    schedule();
+  }
+  var idCount = 0;
+  function onMessage(m) {
+    if (STOPPED) return;
+    countMsg(m);
+    if (ids[m.id]) return;
+    if (++idCount > 5000) { ids = {}; idCount = 0; }   // keep memory flat on very long streams
+    ids[m.id] = true;
+    if (m.platform !== "twitch") {                     // YouTube and Kick: no per-channel badge/emote lookups needed
+      ytGate.then(function () { gate(m); });        // wait (max 2 s) for 7TV sets so emotes show from the first message
+    } else {
+      var key = m.roomId || "ch:" + m.channel, r = rooms[key];
+      if (!r) { r = rooms[key] = { ready: false, hold: [] }; loadRoom(m.roomId, m.channel, r); }
+      if (r.ready) gate(m); else r.hold.push(m);
+    }
+  }
+  var counts = {}, statusTimer = null;
+  function renderStatus() {
+    statusTimer = null;
+    statusEl.textContent = "";
+    if (STOPPED) { statusEl.appendChild(el("span", "st error", "Chat stopped: the Multi Chat window was closed. Start it again and this page reconnects by itself.")); return; }
+    Object.keys(statuses).forEach(function (k) {
+      var x = statuses[k], item = el("span", "st " + x.state);
+      var lg = el("span"); lg.style.display = "inline-flex"; lg.innerHTML = LOGOS[x.platform];
+      item.appendChild(lg);
+      item.appendChild(document.createTextNode(" " + x.state + (x.detail ? " – " + x.detail : "") + " · " + (counts[k] || 0) + " msgs"));
+      statusEl.appendChild(item);
+    });
+  }
+  function onStatus(s) {
+    statuses[s.platform + (s.channel ? ":" + s.channel : "")] = s;
+    renderStatus();
+  }
+  function countMsg(m) {            // shows how many messages each source has delivered, so "connected but silent" is visible
+    var k = m.platform + (m.channel ? ":" + m.channel : "");
+    if (!statuses[k]) k = m.platform;
+    counts[k] = (counts[k] || 0) + 1;
+    if (!statusTimer) statusTimer = setTimeout(renderStatus, 500);
+  }
+  var h = { onKick: function (chatroomId, userId) {
+    return Promise.race([load7tvSet("https://7tv.io/v3/users/kick/" + encodeURIComponent(userId)).then(function (o) { emoteRooms["kick:" + chatroomId] = o; }), delay(2000)]);
+  }, onMessage: onMessage, onStatus: onStatus, onChannel: function (channelId, label) {
+    var own = channelId ? load7tvSet("https://7tv.io/v3/users/youtube/" + encodeURIComponent(channelId)).then(function (o) { emoteRooms["yt:" + (label || "")] = o; }) : Promise.resolve();
+    ytGate = Promise.race([Promise.all([ytGate, global7tv, own]), delay(2000)]);
+  } };
+  // One handler set per YouTube stream, so each shows its own status line and its own 7TV emotes.
+  function ytHandlers(label) {
+    return {
+      onMessage: function (m) { m.channel = label; h.onMessage(m); },
+      onStatus: function (st) { st.channel = label; if (!st.detail) st.detail = label; h.onStatus(st); },
+      onChannel: function (cid) { h.onChannel(cid, label); }
+    };
+  }
+  // When the local server is closed (cmd window closed / Ctrl+C), close every connection too. If it comes
+  // back, reload so everything reconnects cleanly.
+  var misses = 0;
+  setInterval(function () {
+    if (!SERVER) return;
+    fetch("/api/ping", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function () {
+      misses = 0; if (STOPPED) location.reload();
+    }).catch(function () {
+      if (++misses >= 2 && !STOPPED) { stopAll(); renderStatus(); }
+    });
+  }, 2000);
+  if (opts.twitch.length) connectTwitch(opts.twitch, h);
+  // Kick by name and keyless YouTube need the local server; find out if it is there (fast, 1.5 s max).
+  detectServer().then(function () {
+    if (opts.kick.length) connectKick(opts.kick, opts.kickkey, opts.kickcluster, h);
+    if (opts.tiktok.length) connectTikTok(opts.tiktok, h);
+    opts.yt.forEach(function (target) {
+      var yh = ytHandlers(target);
+      if (opts.key) connectYouTube(target, opts.key, yh);                 // an explicit ?key= always uses the official API
+      else if (SERVER) connectYouTubeServer(target, yh);
+      else yh.onStatus({ platform: "youtube", state: "error", detail: "needs the local server (start.bat), or add &key=YOUR_KEY" });
+    });
+  });
+}
+function detectServer() {
+  if (!/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+  var done = false;
+  return Promise.race([
+    fetch("/api/ping").then(function (r) { return r.json(); }).then(function (d) { SERVER = !!(d && d.ok); SITE_PUBLIC = !!(d && d.public); }).catch(function () {}),
+    delay(1500)
+  ]).then(function () { return SERVER; });
+}
+function boot() {
+  var q = new URLSearchParams(location.search);
+  var opts = {
+    twitch: parseChannels(q.get("twitch")),
+    kick: parseKick(q.get("kick")),
+    tiktok: parseTiktok(q.get("tiktok")),
+    kickkey: (q.get("kickkey") || KICK_PUSHER_KEY).trim(),
+    kickcluster: /^[a-z0-9]{2,10}$/i.test(q.get("kickcluster") || "") ? q.get("kickcluster").toLowerCase() : KICK_PUSHER_CLUSTER,
+    yt: parseYtList(q.get("yt")).ok,
+    key: (q.get("key") || YT_API_KEY).trim(),
+    size: parseSize(q.get("size")),
+    paints: q.get("paints") !== "0",
+    logos: q.get("logos") !== "0",
+    bg: /^(dark|black|white|#[0-9a-f]{3,8})$/i.test(q.get("bg") || "") ? ({ dark: "#18181b", black: "#000", white: "#fff" }[(q.get("bg") || "").toLowerCase()] || q.get("bg")) : "",
+    hold: q.has("hold") ? Math.min(5000, Math.max(0, parseInt(q.get("hold"), 10) || 0)) : 1500,
+    pace: q.has("pace") ? Math.min(1000, Math.max(0, parseInt(q.get("pace"), 10) || 0)) : 100,
+    status: q.get("status") !== "0",
+    look: parseLook(q),
+    anim: parseAnim(q.get("anim")),
+    ytbadge: (q.get("ytbadge") || "").trim()
+  };
+  if (opts.twitch.length || opts.kick.length || opts.tiktok.length || opts.yt.length) return startChat(opts);
+
+  document.body.className = "setup";
+  var inT = document.getElementById("in-twitch"), inY = document.getElementById("in-yt");
+  var inA = document.getElementById("in-anim"), inB = { value: "" };   // member-badge field removed from the menu; ?ytbadge= in a link still works
+  var inSz = document.getElementById("in-size"), inTt = document.getElementById("in-tiktok");
+  var inSh = document.getElementById("in-shadow"), inShS = document.getElementById("in-shsize"), inShC = document.getElementById("in-shcolor");
+  var inOw = document.getElementById("in-olw"), inOc = document.getElementById("in-olcolor"), inPb = document.getElementById("in-pvbg"), pv = document.getElementById("preview");
+  function lookQuery() {           // the look settings as URL params (only what differs from the default)
+    var p = new URLSearchParams(), st = inSh.value;
+    if (st !== "soft") p.set("shadow", st);
+    var sz = parseFloat(inShS.value);
+    if (sz >= 0 && sz !== (SHADOW_DEFAULT_SIZE[st] || 0) && st !== "none") p.set("shsize", Math.min(20, sz));
+    if (validHex(inShC.value) && inShC.value.toLowerCase() !== "#000000") p.set("shcolor", inShC.value.slice(1).toLowerCase());
+    var ow = parseFloat(inOw.value);
+    if (ow > 0) { p.set("outline", Math.min(8, ow)); if (inOc.value.toLowerCase() !== "#000000") p.set("olcolor", inOc.value.slice(1).toLowerCase()); }
+    return p;
+  }
+  var inLg = document.getElementById("in-logos");
+  inLg.addEventListener("change", function () { pv.classList.toggle("no-logos", !inLg.checked); build(); });
+  var pvBuilt = false;
+  function preview() {
+    var look = parseLook(lookQuery());
+    pv.style.setProperty("--sz", "1");           // the preview always stays at normal size; the size box only changes the overlay link
+    applyLook(pv, look, 1);
+    var bg = inPb.value;
+    pv.style.background = bg === "game" ? "linear-gradient(135deg,#3b6b2a 0%,#e8d9a0 30%,#8a4b2a 55%,#f4f4f4 75%,#1c3d6e 100%)" : bg;
+    if (!pvBuilt) {                // sample messages from each platform, one with a badge, one with a long line
+      pvBuilt = true;
+      var samples = [
+        { platform: "twitch", username: "StreamFan", color: "#ff7a1a", badges: [{ kind: "mod" }], text: "This is how chat will look" },
+        { platform: "youtube", username: "Viewer", color: "#2fc7ff", badges: [], text: "Shadow and outline preview" },
+        { platform: "kick", username: "KickUser", color: "#53fc18", badges: [{ kind: "sub", months: 3 }], text: "Light, dark and busy backgrounds" },
+        { platform: "tiktok", username: "TikToker", color: "#ffffff", badges: [], text: "White names need a shadow or outline" }
+      ];
+      samples.forEach(function (x, i) {
+        var row = renderRow({ id: "pv" + i, timestamp: i, platform: x.platform, username: x.username, color: x.color, badges: x.badges, roomId: "pv", channel: "pv", parts: [{ type: "text", value: x.text }] });
+        pv.appendChild(row);
+      });
+    }
+  }
+  [inSh, inShS, inShC, inOw, inOc, inPb].forEach(function (n) { n.addEventListener("input", function () { preview(); build(); }); n.addEventListener("change", function () { preview(); build(); }); });
+  inSh.addEventListener("change", function () { if (inSh.value in SHADOW_DEFAULT_SIZE) inShS.value = SHADOW_DEFAULT_SIZE[inSh.value]; preview(); build(); });
+  preview();
+  inTt.addEventListener("input", function () { build(); });
+  inSz.addEventListener("input", function () { build(); });
+  var inK = document.getElementById("in-kick"), kHelp = document.getElementById("kick-help");
+  var kPaste = document.getElementById("in-kickpaste"), kMsg = document.getElementById("kick-paste-msg"), kOpen = document.getElementById("kick-open");
+  function kickFirst() { var k = parseKick(inK.value); return k.length && k[0].slug ? k[0].slug : ""; }
+  function kickOpenLink() { var n = kickFirst(); kOpen.href = n ? "https://kick.com/api/v2/channels/" + encodeURIComponent(n) : "#"; kOpen.style.opacity = n ? 1 : .5; }
+  inK.addEventListener("input", kickOpenLink); kickOpenLink();
+  kPaste.addEventListener("input", function () {       // pull the chatroom ID out of the pasted Kick page
+    var t = kPaste.value, slug = "", id = null;
+    try { var d = JSON.parse(t); slug = d.slug || ""; id = d.chatroom && d.chatroom.id; } catch (e) {
+      var m = /"chatroom"\s*:\s*\{\s*"id"\s*:\s*(\d+)/.exec(t), sm = /"slug"\s*:\s*"([\w-]+)"/.exec(t);
+      id = m ? m[1] : null; slug = sm ? sm[1] : "";
+    }
+    slug = slug || kickFirst();
+    if (!id || !/^[\w-]{1,40}$/.test(slug)) { kMsg.textContent = t.trim() ? "Could not find a chatroom ID in that text." : ""; return; }
+    var rest = splitChannels(inK.value).filter(function (x) { return x.split(":")[0].toLowerCase() !== slug.toLowerCase(); });
+    inK.value = rest.concat(slug + ":" + id).join(", ");
+    kMsg.textContent = "Found it: " + slug + ":" + id + " was added to the Kick box.";
+    inK.dispatchEvent(new Event("input"));
+  });
+  var err = document.getElementById("err"), urlBox = document.getElementById("url");
+  function build() {
+    var toks = splitChannels(inT.value), bad = toks.filter(function (t) { return !isChannelName(t); });
+    var t = toks.filter(isChannelName).slice(0, 20), yl = parseYtList(inY.value), id = yl.ok;
+    var k = parseKick(inK.value), kbad = kickInvalid(inK.value), needId = k.filter(function (x) { return !x.id && x.slug; });
+    kHelp.textContent = needId.length && !SERVER
+      ? "Kick names only work through the local server (start.bat). Without it, enter " + needId[0].slug + ":CHATROOM_ID"
+      : "";
+    err.textContent = bad.length ? "Not a valid Twitch name: " + bad.join(", ")
+                    : kbad.length ? "Not a valid Kick entry: " + kbad.join(", ")
+                    : toks.length > 20 ? "Only the first 20 Twitch channels are used"
+                    : yl.bad.length ? "Not a valid YouTube video ID, URL or @handle: " + yl.bad.join(", ") : "";
+    var tt = parseTiktok(inTt.value);
+    if (!t.length && !k.length && !id.length && !tt.length) { urlBox.textContent = ""; return null; }
+    var p = new URLSearchParams();
+    if (t.length) p.set("twitch", t.join(","));
+    if (k.length) p.set("kick", k.map(function (x) { return x.slug && x.id ? x.slug + ":" + x.id : x.slug || x.id; }).join(","));
+    if (tt.length) p.set("tiktok", tt.join(","));
+    if (id.length) p.set("yt", id.join(","));
+    if (inB.value.trim()) p.set("ytbadge", inB.value.trim());
+    if (inA.value !== "slide") p.set("anim", inA.value);
+    var sz = Math.round(parseSize(inSz.value) * 100);
+    if (sz !== 100) p.set("size", sz);
+    if (!inLg.checked) p.set("logos", "0");
+    lookQuery().forEach(function (v, k) { p.set(k, v); });
+    var tk = new URLSearchParams(location.search).get("token"); if (tk) p.set("token", tk);
+    var base = location.href.split("?")[0].split("#")[0];
+    var url = base + "?" + p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%40/g, "@");
+    urlBox.textContent = "Overlay URL (use as an OBS browser source): " + url;
+    return url;
+  }
+  detectServer().then(function (ok) { document.getElementById("noserver").style.display = ok ? "none" : "block"; document.getElementById("dl").style.display = SITE_PUBLIC ? "block" : "none"; build(); });
+  inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build); inA.addEventListener("change", build);
+  Array.prototype.forEach.call(document.querySelectorAll(".plogo"), function (n) { n.innerHTML = LOGOS[n.getAttribute("data-p")]; });   // static trusted SVG
+  var copyBtn = document.getElementById("copy"), copyT = null;
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return false; });
+    return Promise.resolve((function () {                 // plain http (e.g. file:// or an old browser): classic copy
+      var ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta); ta.select(); var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta); return ok;
+    })());
+  }
+  copyBtn.addEventListener("click", function () {
+    var u = build();
+    if (!u) { err.textContent = "Add at least one channel first"; return; }
+    copyText(u).then(function (ok) {
+      copyBtn.textContent = ok ? "Copied!" : "Select the link below and copy it"; copyBtn.classList.toggle("done", ok);
+      clearTimeout(copyT); copyT = setTimeout(function () { copyBtn.textContent = "Copy link"; copyBtn.classList.remove("done"); }, 1800);
+    });
+  });
+}
+if (typeof window !== "undefined" && !window.__TEST__) boot();
+</script>
+</body>
+</html>

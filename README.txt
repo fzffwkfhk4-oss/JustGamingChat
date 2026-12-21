@@ -1,0 +1,90 @@
+MULTI CHAT  (Twitch + YouTube + Kick, one chat box)
+===================================================
+
+SETUP (once)
+  1. Install Node.js (the LTS version) from https://nodejs.org
+  2. Unzip this folder anywhere.
+  3. Windows: double-click start.bat.   Mac: double-click start.command (see MAC below).   Linux: ./start.sh
+     A window opens and your browser goes to http://localhost:3000/
+  4. Fill in the boxes, press the button, copy the "Overlay URL".
+
+Keep the black window open while you stream. Closing it stops YouTube and Kick lookups.
+
+OBS
+  Browser source -> URL = the overlay URL, for example
+    http://localhost:3000/?twitch=shroud,xqc&kick=xqc&yt=@ludwig&anim=test1
+  Width/height as you like. Remove any custom CSS in the source.
+
+WHAT YOU TYPE
+  Twitch   channel names, comma separated.
+  Kick     just the channel name (the server finds the chatroom ID itself).
+           You can still write name:ID if the lookup ever fails.
+  TikTok   the @username of someone who is live. Needs the one-time add-on install that start.bat does
+           for you on first run (internet needed). Without it TikTok shows a "not installed" message.
+  YouTube  the @handle of a channel that is live right now, or a live video link / ID.
+           Several streamers: separate with commas, e.g. @ludwig,@mizkif (up to 10).
+           No API key is needed.
+
+TWO THINGS TO KNOW
+  * YouTube is read the same way YouTube's own chat popout reads it. YouTube does not publish
+    this, so if they change it, this part may stop working until the script is updated.
+  * Kick blocks programs that look like bots. The server tries three ways to look a name up
+    (built-in, PowerShell on Windows, curl). Answers are saved in kick-cache.json so each name
+    is only looked up once. If all three are refused, use name:ID.
+
+OPTIONS (add to the URL)
+  pace=0     show messages the instant they arrive (default 100 = up to 0.1 s between messages in a burst)
+  bg=dark     dark page background, for checking the chat in a normal browser tab (OBS: leave it out)
+  paints=0   turn off 7TV name paints (custom name colors); on by default
+  size=150   message size in percent (100 = normal, scales names, logos, badges, emotes)
+  anim=chatis   the smooth animation from the original ChatIS v2 (messages appear in space that opens up)
+  anim=slide|fade|pop|up|right|bounce|test1|off      status=0 hides the connection line
+  ytbadge=IMAGE_URL   (only used if a YouTube member badge has no image of its own)
+  key=YOUR_YOUTUBE_API_KEY   (optional; uses the official API instead of the keyless way)
+  kickkey=... kickcluster=...   (if Kick changes its chat socket key, see top of multichat.html)
+  PORT=3001 node server.js   to use another port.
+
+The server only listens on this PC (127.0.0.1); nobody else on your network can reach it.
+
+SPEED
+  YouTube is asked for new chat about once a second (YouTube itself suggests 5-10 s). To change it:
+  set YT_POLL_MS=500 before running, e.g.  set YT_POLL_MS=500 && node server.js
+  YouTube's own chat also lags 1-3 s behind the stream, which no program can remove.
+
+TIKTOK NOTE
+  TikTok has no public chat feed. This uses the community library "tiktok-live-connector", which TikTok
+  can break at any time, and which talks to a free third-party signing service (Euler Stream) with shared
+  rate limits. If TikTok stops connecting, run "npm update" in this folder.
+
+
+LOADING BEFORE SHOWING (hold=)
+  A message now appears only after its 7TV name color/badge and all its images (badges, emotes)
+  are loaded, in arrival order. Nothing waits longer than 1500 ms. Change it with &hold=3000,
+  or turn it off with &hold=0 (instant, but icons/colors may pop in a moment later).
+  Emote/badge lists and chatter colors are remembered for a while, so refreshing is fast.
+
+CLOSING
+  Closing the black window (or Ctrl+C) stops the server and every connection. Open overlay pages
+  notice within ~4 seconds, close their Twitch/Kick/YouTube/TikTok connections and say so, and they
+  reconnect by themselves if you start Multi Chat again.
+
+
+SHADOW AND OUTLINE (set on the setup page, with a live preview)
+  &shadow=soft|strong|hard|glow|none   &shsize=3   &shcolor=000000
+  &outline=1.5 (px, 0 = off)           &olcolor=000000
+  Sizes scale with &size=. The setup page shows a preview on dark, white, green or busy backgrounds.
+
+
+MAC
+  1. Install Node.js (LTS) from https://nodejs.org, or run:  brew install node
+  2. Unzip, then double-click start.command. Terminal opens and your browser goes to
+     http://localhost:3000/
+     If macOS says it can't verify the file: right-click start.command -> Open -> Open (once only).
+     If nothing happens when you double-click: open Terminal and run
+       chmod +x ~/Downloads/multichat/start.command   (use the real folder path), then try again.
+  3. Closing the Terminal window (or Ctrl+C) stops everything, same as on Windows.
+  OBS for Mac uses the same overlay URL as Windows.
+
+
+BETA
+  JustGamingChat is in beta. Some things may not work or may change between versions.

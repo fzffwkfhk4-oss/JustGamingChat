@@ -1,0 +1,620 @@
+#!/usr/bin/env node
+// Multi Chat local server. No npm packages needed, Node 18 or newer.
+//   node server.js            then open http://localhost:3000/
+//
+// What it does for the page:
+//   * YouTube chat with NO API key: reads the same data YouTube's own chat popout uses.
+//   * Kick by channel name: looks up the chatroom ID for you (Kick blocks browsers from doing it).
+// Nothing is sent anywhere except to youtube.com and kick.com, from your own PC.
+
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { execFile } = require("child_process");
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC = /^(1|true|yes)$/i.test(process.env.PUBLIC || "");   // PUBLIC=1: running on a web host for other people
+const HOST = process.env.HOST || (PUBLIC ? "0.0.0.0" : "127.0.0.1");   // default: this PC only
+// Limits that only apply in PUBLIC mode, so one visitor cannot use up the whole server.
+const MAX_STREAMS_IP = Number(process.env.MAX_STREAMS_PER_IP) || 12;    // open chat streams per visitor
+const MAX_STREAMS_ALL = Number(process.env.MAX_STREAMS_TOTAL) || 300;   // open chat streams on the whole server
+const MAX_LOOKUPS_IP = Number(process.env.MAX_LOOKUPS_PER_MIN) || 30;   // Kick name lookups per visitor per minute
+const TOKEN = process.env.ACCESS_TOKEN || "";                           // optional: require ?token=... on stream/lookup calls
+const YT_ORIGIN = process.env.YT_ORIGIN || "https://www.youtube.com";
+const YT_POLL_MS = Math.max(300, Number(process.env.YT_POLL_MS) || 1000);   // how often to ask YouTube for new chat
+const KICK_ORIGIN = process.env.KICK_ORIGIN || "https://kick.com";
+const PACKAGED = !!process.pkg;                                          // running as the single-file app (.exe / Mac app)
+const DATA_DIR = PACKAGED ? path.join(require("os").homedir(), ".justgamingchat") : __dirname;   // the app's own folder is read-only
+const CACHE_FILE = path.join(DATA_DIR, "kick-cache.json");
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
+
+// ------------------------------------------------------------------ YouTube
+// YouTube's chat popout (youtube.com/live_chat?v=ID) loads messages from an internal endpoint,
+// youtubei/v1/live_chat/get_live_chat. We do what that page does. This is unofficial, so if YouTube
+// changes it this part may need an update.
+
+function ytHeaders(extra) {
+  return Object.assign({ "User-Agent": UA, "Accept-Language": "en-US,en;q=0.9", Cookie: "SOCS=CAI; CONSENT=YES+1" }, extra || {});
+}
+async function ytGet(url) {
+  const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
+  if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
+  return r.text();
+}
+// Accepts: 11-char video ID, any youtube URL, @handle, or a UC... channel ID. Returns { videoId } or { live: path }.
+function parseYtInput(input) {
+  const s = String(input || "").trim();
+  if (/^[\w-]{11}$/.test(s) && !/^UC/.test(s)) return { videoId: s };
+  if (/^@[\w.-]+$/.test(s)) return { live: "/" + s + "/live" };
+  if (/^[\w.-]{2,40}$/.test(s) && !/^UC[\w-]{22}$/.test(s)) return { live: "/@" + s + "/live" };      // plain channel name
+  if (/^UC[\w-]{22}$/.test(s)) return { live: "/channel/" + s + "/live" };
+  try {
+    const u = new URL(s), v = u.searchParams.get("v");
+    if (v && /^[\w-]{11}$/.test(v)) return { videoId: v };
+    let m = /^\/(?:live|embed|shorts|v)\/([\w-]{11})(?:\/|$)/.exec(u.pathname);
+    if (m) return { videoId: m[1] };
+    if (u.hostname === "youtu.be" && /^[\w-]{11}$/.test(u.pathname.slice(1, 12))) return { videoId: u.pathname.slice(1, 12) };
+    m = /^\/(@[\w.-]+|channel\/UC[\w-]{22}|c\/[\w.-]+|user\/[\w.-]+)/.exec(u.pathname);
+    if (m) return { live: "/" + m[1] + "/live" };
+    m = /^\/([\w.-]{2,40})\/?(?:live|streams|featured|videos)?\/?$/.exec(u.pathname);          // old style youtube.com/ChannelName
+    if (m && !/^(watch|results|feed|playlist|shorts|live|embed|channel|c|user)$/.test(m[1])) return { live: "/@" + m[1] + "/live" };
+  } catch (e) { /* not a URL */ }
+  return null;
+}
+function matchFirst(text, re) { const m = re.exec(text); return m ? m[1] : null; }
+
+// Pull the JSON object that follows `marker` out of the page by counting braces (string-aware).
+function extractJson(html, marker) {
+  const at = html.indexOf(marker);
+  if (at < 0) return null;
+  const start = html.indexOf("{", at);
+  if (start < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) { try { return JSON.parse(html.slice(start, i + 1)); } catch (e) { return null; } }
+  }
+  return null;
+}
+
+const LIVE_FLAG = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true|BADGE_STYLE_TYPE_LIVE_NOW|liveStreamabilityRenderer/;
+// First video in a page that carries a LIVE marker close to its id (running streams are badged LIVE).
+function findLiveId(html) {
+  const re = /"videoId":"([\w-]{11})"/g; let m, weak = null;
+  while ((m = re.exec(html))) {
+    const chunk = html.slice(Math.max(0, m.index - 1500), m.index + 3500);
+    if (/BADGE_STYLE_TYPE_LIVE_NOW|"style":"LIVE"|"label":"LIVE"/.test(chunk)) return m[1];
+    if (!weak && /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(chunk)) weak = m[1];
+  }
+  return weak;
+}
+async function ytGetFull(url) {
+  const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
+  if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
+  return { text: await r.text(), url: r.url };
+}
+// Find the live video of a channel. Tries the channel's /live page first, then its /streams tab, because
+// YouTube serves these pages differently depending on the visitor, and one check alone can miss a live stream.
+async function ytResolve(input, dbg) {
+  const p = parseYtInput(input);
+  if (!p) throw new Error("Not a YouTube video ID, URL or @handle");
+  if (p.videoId) return { videoId: p.videoId };
+  dbg = dbg || {};
+  const g = await ytGetFull(YT_ORIGIN + p.live);
+  const html = g.text;
+  const fromUrl = matchFirst(g.url, /[?&]v=([\w-]{11})/);
+  const canon = matchFirst(html, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/) || matchFirst(html, /<meta property="og:url" content="[^"]*[?&]v=([\w-]{11})"/) ||
+                matchFirst(html, /"videoDetails"\s*:\s*\{\s*"videoId"\s*:\s*"([\w-]{11})"/);
+  const id = fromUrl || canon, live = LIVE_FLAG.test(html);
+  Object.assign(dbg, { livePage: { finalUrl: g.url.slice(0, 120), videoIdFound: id || null, liveFlag: live, bytes: html.length } });
+  const channelId = matchFirst(html, /"externalId":"(UC[\w-]{22})"/) || matchFirst(html, /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ||
+                    matchFirst(html, /"channelId":"(UC[\w-]{22})"/);
+  if (id && live) return { videoId: id, channelId };
+  // The page can be the channel's home page with the live stream embedded in it: look for a video carrying a LIVE badge.
+  const inPage = findLiveId(html);
+  dbg.livePage.scan = inPage || null;
+  if (inPage) return { videoId: inPage, channelId };
+  // Second try: the Streams tab lists a LIVE badge on a running stream.
+  const base = p.live.replace(/\/live$/, "");
+  try {
+    const h2 = (await ytGetFull(YT_ORIGIN + base + "/streams")).text;
+    const found = findLiveId(h2);
+    dbg.streamsTab = { bytes: h2.length, liveVideo: found };
+    if (found) return { videoId: found, channelId: matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId };
+  } catch (e) { dbg.streamsTab = { error: String(e.message) }; }
+  // Third try: the permanent channel-ID form of /live, which YouTube turns into the live video's page.
+  if (channelId && !/^\/channel\//.test(p.live)) {
+    try {
+      const g3 = await ytGetFull(YT_ORIGIN + "/channel/" + channelId + "/live");
+      const id3 = matchFirst(g3.url, /[?&]v=([\w-]{11})/) || matchFirst(g3.text, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/) || findLiveId(g3.text);
+      dbg.channelIdLive = { finalUrl: g3.url.slice(0, 100), videoId: id3 || null };
+      if (id3) return { videoId: id3, channelId };
+    } catch (e) { dbg.channelIdLive = { error: String(e.message) }; }
+  }
+  // Last resort: /live sent us to a video page. Let the chat step decide (it fails with a clear message if there is no live chat).
+  if (fromUrl) return { videoId: fromUrl, channelId };
+  throw new Error("That channel is not live right now");
+}
+
+async function ytSession(videoId) {
+  const html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + encodeURIComponent(videoId));
+  const key = matchFirst(html, /"INNERTUBE_API_KEY":"([^"]+)"/);
+  const version = matchFirst(html, /"INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)"/) || matchFirst(html, /"clientVersion":"([^"]+)"/);
+  const data = extractJson(html, "ytInitialData");
+  if (!key || !version) throw new Error("Could not read YouTube's page setup (YouTube may have changed it)");
+  const lc = data && data.contents && data.contents.liveChatRenderer;
+  if (!lc) throw new Error("That video has no live chat (not live, chat off, or members-only)");
+  const all = allChatContinuation(lc);
+  return { key, version, cont: all || nextContinuation(lc.continuations), fallback: all ? nextContinuation(lc.continuations) : null, view: all ? "Live chat (all messages)" : "page default (may be Top chat)", actions: lc.actions || [] };
+}
+// YouTube's chat has two views: "Top chat" (the default, which hides messages it considers spam) and
+// "Live chat" (every message). An overlay should show everything, so pick the Live chat view's continuation.
+function allChatContinuation(lc) {
+  try {
+    const items = lc.header.liveChatHeaderRenderer.viewSelector.sortFilterSubMenuRenderer.subMenuItems || [];
+    const live = items.find((i) => /live chat/i.test(String(i.title || ""))) || (items.length > 1 ? items[1] : null);
+    const d = live && live.continuation && (live.continuation.reloadContinuationData || live.continuation.invalidationContinuationData || live.continuation.timedContinuationData);
+    return d && d.continuation ? { token: d.continuation, timeout: d.timeoutMs, all: true } : null;
+  } catch (e) { return null; }
+}
+function nextContinuation(conts) {
+  const c = (conts || [])[0] || {};
+  const d = c.invalidationContinuationData || c.timedContinuationData || c.reloadContinuationData || null;
+  return d ? { token: d.continuation, timeout: d.timeoutMs } : null;
+}
+async function ytFetch(session, token) {
+  const r = await fetch(YT_ORIGIN + "/youtubei/v1/live_chat/get_live_chat?key=" + encodeURIComponent(session.key) + "&prettyPrint=false", {
+    method: "POST",
+    headers: ytHeaders({ "Content-Type": "application/json", Origin: YT_ORIGIN }),
+    body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: session.version, hl: "en" } }, continuation: token })
+  });
+  if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
+  const body = await r.json();
+  const lc = body && body.continuationContents && body.continuationContents.liveChatContinuation;
+  if (!lc) throw new Error("Unexpected answer from YouTube");
+  return lc;
+}
+
+function ytText(runs) {          // runs: [{text} | {emoji:{...}}]  ->  message parts
+  const parts = [];
+  (runs || []).forEach((run) => {
+    if (typeof run.text === "string") {
+      if (run.text) parts.push({ type: "text", value: run.text });
+    } else if (run.emoji) {
+      const e = run.emoji, th = (e.image && e.image.thumbnails) || [];
+      const url = th.length ? th[th.length - 1].url : null;
+      const name = (e.shortcuts && e.shortcuts[0]) || e.emojiId || "";
+      if (e.isCustomEmoji && url) parts.push({ type: "emote", name, url });      // channel's custom emoji: real image
+      else parts.push({ type: "text", value: e.emojiId || name });               // standard unicode emoji: the character itself
+    }
+  });
+  return parts;
+}
+function ytBadges(list) {
+  const out = [];
+  (list || []).forEach((b) => {
+    const r = b.liveChatAuthorBadgeRenderer;
+    if (!r) return;
+    if (r.customThumbnail) {                        // channel membership badge: the streamer's own image
+      const th = r.customThumbnail.thumbnails || [];
+      out.push({ kind: "member", url: th.length ? th[th.length - 1].url : undefined });
+    } else {
+      const t = r.icon && r.icon.iconType;
+      if (t === "OWNER") out.push({ kind: "owner" });
+      else if (t === "MODERATOR") out.push({ kind: "mod" });
+      else if (t === "VERIFIED") out.push({ kind: "verified" });
+    }
+  });
+  return out;
+}
+function ytAction(a) {
+  const item = a && a.addChatItemAction && a.addChatItemAction.item;
+  if (!item) return null;
+  const r = item.liveChatTextMessageRenderer || item.liveChatPaidMessageRenderer;
+  if (!r || !r.id) return null;
+  const parts = ytText(r.message && r.message.runs);
+  if (!parts.length) return null;
+  return {
+    id: "youtube-" + r.id,
+    platform: "youtube",
+    username: (r.authorName && (r.authorName.simpleText || "")) || "?",
+    channelId: r.authorExternalChannelId || "",
+    badges: ytBadges(r.authorBadges),
+    parts,
+    timestamp: Math.round(Number(r.timestampUsec) / 1000) || Date.now()
+  };
+}
+
+// One SSE connection from the page = one polling loop. Stops when the page disconnects.
+function ytStream(req, res, input) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  if (req.socket) req.socket.setNoDelay(true);        // send each message the moment it arrives
+  let closed = false, timer = null;
+  const send = (event, data) => { if (!closed) res.write("event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n"); };
+  const status = (state, detail) => send("status", { state, detail });
+  const keep = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 15000);
+  req.on("close", () => { closed = true; clearTimeout(timer); clearInterval(keep); });
+
+  const seen = new Set();
+  const emit = (actions) => (actions || []).forEach((a) => {
+    const m = ytAction(a);
+    if (m && !seen.has(m.id)) { seen.add(m.id); if (seen.size > 5000) seen.clear(); send("message", m); }
+  });
+  (async () => {
+    let fails = 0, session = null, resolved = null;
+    while (!closed) {
+      try {
+        if (!session) {
+          status("connecting");
+          resolved = await ytResolve(input);
+          session = await ytSession(resolved.videoId);
+          if (!resolved.channelId) {   // best effort, only used for the channel's 7TV emotes
+            ytGet(YT_ORIGIN + "/watch?v=" + resolved.videoId).then((h) => {
+              const id = matchFirst(h, /"channelId":"(UC[\w-]{22})"/);
+              if (id) send("channel", { channelId: id });
+            }).catch(() => {});
+          } else send("channel", { channelId: resolved.channelId });
+          status("connected", resolved.videoId);
+          emit(session.actions);
+          session.actions = [];
+        }
+        if (!session.cont) { status("closed", "Live chat ended"); break; }
+        const t0 = Date.now();
+        let lc;
+        try { lc = await ytFetch(session, session.cont.token); }
+        catch (err) {      // the "all messages" view failed: fall back to the page's default view instead of giving up
+          if (session.cont.all && session.fallback) { log("youtube: all-messages view failed (" + err.message + "), using the default view"); session.cont = session.fallback; session.fallback = null; continue; }
+          throw err;
+        }
+        fails = 0;
+        emit(lc.actions);
+        let next = nextContinuation(lc.continuations);
+        if (!next && session.cont.all && session.fallback) { log("youtube: all-messages view gave no next step, using the default view"); next = session.fallback; session.fallback = null; }
+        if (!next) { status("closed", "Live chat ended"); break; }
+        session.cont = next;
+        // YouTube suggests waiting 5-10 s between asks, which is where most of the delay comes from.
+        // Ask again about once a second instead (counted from when the last ask started).
+        await new Promise((ok) => { timer = setTimeout(ok, Math.max(0, YT_POLL_MS - (Date.now() - t0))); });
+      } catch (e) {
+        if (closed) break;
+        fails++;
+        log("youtube:", e.message);
+        status("error", e.message);
+        if (/Not a YouTube/.test(e.message)) { status("closed", e.message); break; }        // typo: retrying cannot help
+        const notLive = /not live|no live chat/.test(e.message);                            // wait for the stream to start
+        if (notLive) status("error", e.message + ", checking again every 20 s");
+        session = fails % 5 === 0 ? null : session;           // every 5th failure start over from scratch
+        if (!session || !session.cont) session = null;
+        await new Promise((ok) => { timer = setTimeout(ok, notLive ? 20000 : Math.min(30000, 2000 * fails)); });
+      }
+    }
+    if (!closed) res.end();
+  })();
+}
+
+// ------------------------------------------------------------------ Kick
+// kick.com/api/v2/channels/<name> returns the chatroom ID, but Kick's Cloudflare blocks plain
+// programs, so we try several ways in turn and remember the answer in kick-cache.json.
+let cache = {};
+try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); } catch (e) { /* first run */ }
+function saveCache() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1)); } catch (e) { /* read-only folder is fine */ } }
+
+function run(cmd, args, timeout) {
+  return new Promise((ok, no) => execFile(cmd, args, { timeout: timeout || 20000, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (err, out) => err ? no(new Error(path.basename(cmd) + (err.code === "ENOENT" ? " not installed" : " failed" + (err.code ? " (exit " + err.code + ")" : "")))) : ok(String(out))));
+}
+const methods = {
+  async node(url) {
+    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "en-US,en;q=0.9" } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.text();
+  },
+  async powershell(url) {
+    if (process.platform !== "win32") throw new Error("not windows");
+    const script = "$ProgressPreference='SilentlyContinue';(Invoke-WebRequest -UseBasicParsing -Uri '" + url + "' -Headers @{'Accept'='application/json'} -UserAgent '" + UA + "').Content";
+    return run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+  },
+  async curl(url) {
+    return run(process.platform === "win32" ? "curl.exe" : "curl", ["-sS", "-L", "--fail", "--max-time", "15", "-A", UA, "-H", "Accept: application/json", url]);
+  }
+};
+async function kickLookup(slug) {
+  const url = KICK_ORIGIN + "/api/v2/channels/" + encodeURIComponent(slug);
+  const errors = [];
+  for (const name of ["node", "powershell", "curl"]) {
+    try {
+      const d = JSON.parse(await methods[name](url));
+      if (d && d.chatroom && d.chatroom.id) {
+        return {
+          slug: d.slug || slug,
+          chatroomId: String(d.chatroom.id),
+          userId: String(d.user_id || (d.user && d.user.id) || ""),
+          profilePic: (d.user && d.user.profile_pic) || null,
+          subBadges: (d.subscriber_badges || []).map((b) => ({ months: b.months, url: b.badge_image && b.badge_image.src })).filter((b) => b.url && b.months != null),
+          via: name
+        };
+      }
+      errors.push(name + ": channel not found");
+    } catch (e) { errors.push(name + ": " + (e.message || e).toString().split("\n")[0]); }
+  }
+  const err = new Error(errors.join(" | "));
+  err.tried = errors;
+  throw err;
+}
+async function kickChannel(slugIn) {
+  const slug = String(slugIn || "").toLowerCase().replace(/_/g, "-");
+  if (!/^[a-z0-9-]{1,40}$/.test(slug)) throw new Error("bad channel name");
+  const hit = cache[slug];
+  if (hit && hit.chatroomId) return Object.assign({ cached: true }, hit);
+  const d = await kickLookup(slug);
+  cache[slug] = d; saveCache();
+  log("kick:", slug, "->", d.chatroomId, "(via " + d.via + ")");
+  return d;
+}
+
+// ------------------------------------------------------------------ TikTok
+// TikTok has no public chat feed. The community library "tiktok-live-connector" speaks TikTok's internal
+// live protocol. It is the one thing here that needs "npm install" (start.bat does that for you).
+let tiktokLib = null;
+async function loadTiktok() {
+  if (tiktokLib) return tiktokLib;
+  let m;
+  if (PACKAGED && !process.env.TIKTOK_MODULE) m = require("tiktok-live-connector");     // a literal require lets the app builder include the library
+  else m = await import(process.env.TIKTOK_MODULE || "tiktok-live-connector");
+  const lib = m.default && !m.TikTokLiveConnection && !m.WebcastPushConnection ? m.default : m;
+  const Conn = lib.TikTokLiveConnection || lib.WebcastPushConnection;
+  if (!Conn) throw new Error("tiktok-live-connector has an unexpected shape");
+  return (tiktokLib = { Conn });
+}
+function tiktokEmoteUrl(e) {
+  const img = (e && (e.emote && e.emote.image || e.image)) || null;
+  if (!img) return null;
+  return img.imageUrl || (img.imageUrlList && img.imageUrlList[0]) || (img.urlListList && img.urlListList[0]) || null;
+}
+let tiktokSamples = 0;
+function tiktokMessage(d) {
+  if (tiktokSamples < 3) { tiktokSamples++; try { log("tiktok chat event sample:", JSON.stringify(d).slice(0, 600)); } catch (e) { /* circular */ } }
+  const text = typeof d.comment === "string" ? d.comment : typeof d.content === "string" ? d.content : typeof d.text === "string" ? d.text : "";
+  const u = d.user || d.sender || d;
+  const name = u.nickname || u.uniqueId || u.displayName || u.username || "TikTok user";
+  if (!text && !(d.emotes && d.emotes.length) || !name) return null;
+  const parts = [];
+  const em = (d.emotes || []).map((e) => ({ at: Number(e.placeInComment) || 0, url: tiktokEmoteUrl(e), name: (e.emote && e.emote.emoteId) || "emote" })).filter((e) => e.url).sort((a, b) => a.at - b.at);
+  let last = 0;
+  em.forEach((e) => {                                   // TikTok sends sticker emotes as a position inside the comment text
+    const at = Math.min(Math.max(e.at, last), text.length);
+    if (at > last) parts.push({ type: "text", value: text.slice(last, at) });
+    parts.push({ type: "emote", name: e.name, url: e.url });
+    last = at;
+  });
+  if (last < text.length) parts.push({ type: "text", value: text.slice(last) });
+  if (!parts.length) return null;
+  const badges = [];
+  if (u.isModerator) badges.push({ kind: "mod" });
+  if (u.isSubscriber) badges.push({ kind: "sub" });
+  return {
+    id: "tiktok-" + (d.msgId || (u.userId || name) + "-" + (d.createTime || Date.now()) + "-" + text.length),
+    platform: "tiktok",
+    username: name,
+    userId: String(u.userId || ""),
+    badges,
+    parts,
+    timestamp: Number(d.createTime) > 1e12 ? Number(d.createTime) : Date.now()
+  };
+}
+function tiktokStream(req, res, user) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  if (req.socket) req.socket.setNoDelay(true);
+  let closed = false, conn = null, timer = null;
+  const send = (event, data) => { if (!closed) res.write("event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n"); };
+  const status = (state, detail) => send("status", { state, detail });
+  const keep = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 15000);
+  const stop = () => { closed = true; clearTimeout(timer); clearInterval(keep); try { conn && conn.disconnect(); } catch (e) { /* already gone */ } };
+  req.on("close", stop);
+  const name = String(user || "").replace(/^@/, "").trim();
+  if (!/^[A-Za-z0-9_.]{2,24}$/.test(name)) { status("closed", "Not a valid TikTok username"); return res.end(); }
+  const later = (ms) => new Promise((ok) => { timer = setTimeout(ok, ms); });
+  (async () => {
+    let lib;
+    try { lib = await loadTiktok(); }
+    catch (e) {
+      log("tiktok:", e.message);
+      status("closed", /Cannot find|ERR_MODULE_NOT_FOUND|not found/i.test(e.message) ? "TikTok add-on not installed: run npm install in the multichat folder" : e.message);
+      return res.end();
+    }
+    while (!closed) {
+      try {
+        status("connecting");
+        conn = new lib.Conn(name);
+        conn.on("chat", (d) => { const m = tiktokMessage(d); if (m) send("message", m); });
+        const ended = new Promise((ok) => { conn.on("disconnected", ok); conn.on("streamEnd", ok); });
+        conn.on("error", (e) => log("tiktok error:", e && e.message || e));
+        await conn.connect();
+        status("connected", "@" + name);
+        await ended;
+        if (closed) break;
+        status("error", "disconnected, retrying");
+        await later(5000);
+      } catch (e) {
+        if (closed) break;
+        const msg = (e && (e.message || e.name)) || String(e);
+        log("tiktok:", name, msg);
+        const offline = /offline|not live|UserOffline|LIVE has ended|isn't online/i.test((e && e.name) + " " + msg);
+        status("error", offline ? "@" + name + " is not live, checking again every 30 s" : msg.slice(0, 160));
+        await later(offline ? 30000 : 15000);
+      }
+    }
+    if (!closed) res.end();
+  })();
+}
+
+// ------------------------------------------------------------------ Downloads (website only)
+// The Windows / Mac download is built from the files this server is running, so it is always the same
+// version as the website. Tiny zip writer, no packages needed.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const zl = require("zlib"), parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const nm = Buffer.from(f.name), comp = zl.deflateRawSync(f.data), crc = crc32(f.data);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(8, 8); lh.writeUInt16LE(0x21, 12);
+    lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(f.data.length, 22); lh.writeUInt16LE(nm.length, 26);
+    parts.push(lh, nm, comp);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(0x031E, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(8, 10); ch.writeUInt16LE(0x21, 14);
+    ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(f.data.length, 24); ch.writeUInt16LE(nm.length, 28);
+    ch.writeUInt32LE(((f.mode || 0o644) << 16) >>> 0, 38); ch.writeUInt32LE(off, 42);
+    cd.push(ch, nm); off += 30 + nm.length + comp.length;
+  }
+  const cdb = Buffer.concat(cd), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cdb.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cdb, end]);
+}
+const DOWNLOADS = { "/download/JustGamingChat-Windows.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.bat"],
+                    "/download/JustGamingChat-Mac.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.command", "start.sh"] };
+const zipCache = {};
+function downloadZip(pathname) {
+  if (zipCache[pathname]) return zipCache[pathname];
+  const names = DOWNLOADS[pathname], files = names.map((n) => {
+    let data = fs.readFileSync(path.join(__dirname, n));
+    if (n === "multichat.html") data = Buffer.from(data.toString("utf8").split("__ORIGIN__").join("http://localhost:3000"));
+    return { name: "multichat/" + n, data, mode: /\.(sh|command)$/.test(n) ? 0o755 : 0o644 };
+  });
+  return (zipCache[pathname] = makeZip(files));
+}
+
+// ------------------------------------------------------------------ HTTP
+const PAGE = path.join(__dirname, "multichat.html");
+let pageCache = {};
+function originOf(req) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "localhost").split(",")[0].trim();
+  const proto = PUBLIC ? (String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim() === "http" ? "http" : "https") : "http";
+  return /^[\w.-]+(:\d{1,5})?$/.test(host) ? proto + "://" + host : "http://localhost";
+}
+const STATIC = { "/og.png": ["image/png", "og.png"], "/favicon.svg": ["image/svg+xml", "favicon.svg"] };
+const ipStreams = new Map(), ipLookups = new Map();
+let allStreams = 0;
+function clientIp(req) {         // behind a web host's proxy the real visitor is in X-Forwarded-For
+  const xf = PUBLIC && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return xf || req.socket.remoteAddress || "?";
+}
+function deny(res, code, msg) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "30" }); res.end(JSON.stringify({ error: msg })); return false; }
+function admitStream(req, res) {   // true = go ahead. Counts the stream until the connection closes.
+  if (!PUBLIC) return true;
+  const ip = clientIp(req), n = ipStreams.get(ip) || 0;
+  if (n >= MAX_STREAMS_IP) return deny(res, 429, "too many open chats from your address");
+  if (allStreams >= MAX_STREAMS_ALL) return deny(res, 503, "server is full, try again in a minute");
+  ipStreams.set(ip, n + 1); allStreams++;
+  let freed = false;
+  res.on("close", () => { if (freed) return; freed = true; allStreams--; const k = (ipStreams.get(ip) || 1) - 1; if (k) ipStreams.set(ip, k); else ipStreams.delete(ip); });
+  return true;
+}
+function admitLookup(req, res) {
+  if (!PUBLIC) return true;
+  const ip = clientIp(req), now = Date.now(), e = ipLookups.get(ip);
+  if (!e || now - e.t > 60000) { ipLookups.set(ip, { t: now, n: 1 }); return true; }
+  if (++e.n > MAX_LOOKUPS_IP) return deny(res, 429, "too many lookups, wait a minute");
+  return true;
+}
+setInterval(() => { const now = Date.now(); ipLookups.forEach((e, k) => { if (now - e.t > 60000) ipLookups.delete(k); }); }, 60000).unref();
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, "http://localhost");
+  const json = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  try {
+    if (STATIC[u.pathname]) {
+      try { const b = fs.readFileSync(path.join(__dirname, STATIC[u.pathname][1])); res.writeHead(200, { "Content-Type": STATIC[u.pathname][0], "Cache-Control": "public, max-age=86400" }); return res.end(b); }
+      catch (e) { return json(404, { error: "not found" }); }
+    }
+    if (DOWNLOADS[u.pathname]) {
+      try { const z = downloadZip(u.pathname); res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": z.length, "Content-Disposition": 'attachment; filename="' + u.pathname.split("/").pop() + '"', "Cache-Control": "public, max-age=300" }); return res.end(z); }
+      catch (e) { return json(404, { error: "download not available" }); }
+    }
+    if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
+    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url></urlset>\n'); }
+    if (u.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
+    if (TOKEN && u.pathname.startsWith("/api/") && u.pathname !== "/api/ping" && u.searchParams.get("token") !== TOKEN) return deny(res, 401, "missing or wrong token");
+    if (u.pathname === "/" || u.pathname === "/multichat.html") {
+      const origin = originOf(req);                       // absolute address for share previews / search engines
+      if (!pageCache[origin]) {
+        const raw = Buffer.from(fs.readFileSync(PAGE, "utf8").split("__ORIGIN__").join(origin));
+        if (Object.keys(pageCache).length > 20) pageCache = {};
+        pageCache[origin] = { raw, gz: require("zlib").gzipSync(raw, { level: 9 }) };
+      }
+      const gz = /\bgzip\b/.test(String(req.headers["accept-encoding"] || ""));
+      const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", Vary: "Accept-Encoding" };
+      if (u.search) hdr["X-Robots-Tag"] = "noindex";      // overlay links (with settings) stay out of search results
+      if (gz) hdr["Content-Encoding"] = "gzip";
+      res.writeHead(200, hdr);
+      return res.end(gz ? pageCache[origin].gz : pageCache[origin].raw);
+    }
+    if (u.pathname === "/api/diag") {          // open this in a browser to see what YouTube / Kick answer to THIS server
+      const out = { public: PUBLIC, node: process.version };
+      const probe = async (name, url, headers, test) => {
+        try { const r = await fetch(url, { headers, redirect: "manual" }); const t = (await r.text()).slice(0, 400000);
+          out[name] = { status: r.status, redirectedTo: r.headers.get("location") || undefined, ok: r.ok && (!test || test(t)), hint: r.ok && test && !test(t) ? "page loaded but is not the expected page (consent or bot check?)" : undefined };
+        } catch (e) { out[name] = { error: String(e.cause && e.cause.code || e.message) }; }
+      };
+      await probe("youtube", YT_ORIGIN + "/live_chat?is_popout=1&v=jfKfPfyJRdk", ytHeaders(), (t) => /INNERTUBE_API_KEY/.test(t));
+      await probe("kick", KICK_ORIGIN + "/api/v2/channels/xqc", { "User-Agent": UA, Accept: "application/json" }, (t) => /chatroom/.test(t));
+      const target = u.searchParams.get("yt");          // /api/diag?yt=@handle  walks through each YouTube step
+      if (target) {
+        const steps = out.ytSteps = [];
+        try {
+          const dbg = {}; out.ytDebug = dbg; const r = await ytResolve(target, dbg); steps.push({ step: "find live video", ok: true, videoId: r.videoId });
+          const sess = await ytSession(r.videoId); steps.push({ step: "open chat page", ok: true, chatView: sess.view, hasContinuation: !!sess.cont, firstMessages: sess.actions.length });
+          const lc = await ytFetch(sess, sess.cont.token); steps.push({ step: "ask for messages", ok: true, got: (lc.actions || []).length });
+        } catch (e) { steps.push({ step: "FAILED", error: String(e.message) }); }
+      }
+      return json(200, out);
+    }
+    if (u.pathname === "/api/ping") return json(200, { ok: true, youtube: "keyless", kick: "by-name", tiktok: true, public: PUBLIC });
+    if (u.pathname === "/api/yt/stream") { if (!admitStream(req, res)) return; return ytStream(req, res, u.searchParams.get("v")); }
+    if (u.pathname === "/api/tiktok/stream") { if (!admitStream(req, res)) return; return tiktokStream(req, res, u.searchParams.get("u")); }
+    if (u.pathname === "/api/kick/channel") {
+      if (!admitLookup(req, res)) return;
+      try { return json(200, await kickChannel(u.searchParams.get("slug"))); }
+      catch (e) { return json(502, { error: e.message }); }
+    }
+    json(404, { error: "not found" });
+  } catch (e) { json(500, { error: e.message }); }
+});
+function openBrowser(url) {       // the packaged app opens its page by itself when started
+  try {
+    if (process.platform === "win32") execFile("cmd", ["/c", "start", "", url]);
+    else if (process.platform === "darwin") execFile("open", [url]);
+    else execFile("xdg-open", [url]);
+  } catch (e) { /* the address is printed in the window anyway */ }
+}
+server.on("error", (e) => {
+  if (PACKAGED && e.code === "EADDRINUSE") { log("Already running, opening it."); openBrowser("http://localhost:" + PORT + "/"); setTimeout(() => process.exit(0), 500); return; }
+  console.error(e.code === "EADDRINUSE" ? "Port " + PORT + " is already in use. Close the other copy, or run with PORT=3001." : e.message);
+  process.exit(1);
+});
+server.listen(PORT, HOST, () => {
+  log(PUBLIC ? "Multi Chat is running in PUBLIC mode on port " + PORT : "Multi Chat is running.  Open  http://localhost:" + PORT + "/");
+  if (PACKAGED && !PUBLIC) openBrowser("http://localhost:" + PORT + "/");
+  log("OBS browser source URL looks like  http://localhost:" + PORT + "/?twitch=name&kick=name&yt=@handle");
+});
+// Closing this window (or Ctrl+C) must end everything: every open chat stream, the TikTok connection, the
+// timers, and the server itself. Windows sends SIGHUP / SIGBREAK when the console window is closed.
+const sockets = new Set();
+server.on("connection", (sock) => { sockets.add(sock); sock.on("close", () => sockets.delete(sock)); });
+let stopping = false;
+function shutdown(why) {
+  if (stopping) return;
+  stopping = true;
+  log("Shutting down (" + why + ")...");
+  sockets.forEach((sock) => { try { sock.destroy(); } catch (e) { /* ignore */ } });  // fires each stream's close handler
+  try { server.close(); } catch (e) { /* ignore */ }
+  setTimeout(() => process.exit(0), 300).unref();
+  process.exit(0);
+}
+["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"].forEach((sig) => { try { process.on(sig, () => shutdown(sig)); } catch (e) { /* signal not supported here */ } });
+module.exports = { parseYtInput, extractJson, ytAction, nextContinuation };

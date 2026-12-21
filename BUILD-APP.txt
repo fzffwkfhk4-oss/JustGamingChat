@@ -1,0 +1,18 @@
+MAKE THE .EXE / MAC APP (BETA, built by GitHub for free)
+=======================================================
+1. Upload this whole folder to your GitHub repository, including the hidden folder  .github  (it holds
+   workflows/build-apps.yml). If the web uploader hides it, use the "Add file -> Create new file" box,
+   type  .github/workflows/build-apps.yml  as the name, and paste the file's text.
+2. On GitHub open the "Actions" tab -> "Build apps" -> "Run workflow".
+3. Wait a few minutes. Open the finished run and download the files under "Artifacts":
+     JustGamingChat-Windows.exe        (Windows)
+     JustGamingChat-Mac-AppleSilicon   (M1/M2/M3/M4 Macs)
+     JustGamingChat-Mac-Intel          (older Intel Macs)
+4. Double-click it. A window opens, your browser goes to the setup page, closing the window stops everything.
+
+Notes
+  * Nobody needs to install Node.js for these.
+  * Windows may show "Windows protected your PC": click More info -> Run anyway. Macs may say it can't be
+    verified: right-click -> Open (Mac files may also need:  chmod +x  in Terminal). Removing these warnings
+    needs paid code-signing certificates.
+  * Not tested on real Windows/Mac machines yet, so call it beta.

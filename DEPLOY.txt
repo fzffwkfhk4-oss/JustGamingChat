@@ -1,0 +1,48 @@
+PUT MULTI CHAT ON THE INTERNET
+==============================
+
+Twitch chat and 7TV work straight from the browser. YouTube, Kick and TikTok need this small server, so
+the website is "the page + the server" hosted together. Any host that runs Node or Docker works.
+
+EASIEST: Render.com (free plan available)
+  1. Make a free GitHub account, create a new repository, and upload the contents of this folder
+     (server.js, multichat.html, package.json, Dockerfile, render.yaml).
+  2. On render.com: New -> Web Service -> connect that repository. It reads render.yaml / Dockerfile.
+  3. When it finishes you get a link like https://multichat-abcd.onrender.com/
+  4. Open it, fill in the boxes, copy the Overlay URL into OBS as a Browser Source.
+  Free plans go to sleep after ~15 minutes without visitors; the first load then takes ~30 seconds.
+  OBS keeps the page open, so a running overlay stays awake. A paid plan ($7/mo) never sleeps.
+
+ALSO WORKS: Railway, Fly.io, any VPS:
+  Docker:   docker build -t multichat .   then   docker run -p 3000:3000 multichat
+  No Docker: install Node 18+, run   npm install --omit=dev   then   PUBLIC=1 PORT=3000 node server.js
+  Put HTTPS in front (the hosts above do it for you).
+
+SETTINGS (environment variables)
+  PUBLIC=1                 required on a host (listens for outside visitors, turns on the limits)
+  PORT                     most hosts set this for you
+  MAX_STREAMS_PER_IP=12    open YouTube/TikTok chats per visitor
+  MAX_STREAMS_TOTAL=300    open chats on the whole server
+  MAX_LOOKUPS_PER_MIN=30   Kick name lookups per visitor
+  ACCESS_TOKEN=secret      optional: only links containing &token=secret can use YouTube/Kick/TikTok.
+                           Open the site once as  https://yoursite/?token=secret  and the generated
+                           Overlay URL keeps the token for you.
+
+HONEST WARNINGS
+  * Kick and TikTok often block traffic from data-center addresses (every web host). If Kick or TikTok
+    shows an error on the website but worked on your PC, that is why. YouTube and Twitch are usually fine.
+    If you need Kick/TikTok, running this on your own PC (start.bat / start.command) is the reliable way.
+  * Anyone with the link can use your server (you chose "open to anyone"). The limits above stop one
+    person from using it all up, but a very popular site needs a paid plan.
+  * Chat is public on those platforms, nothing private is stored. Nothing is saved on the server except
+    a small cache of Kick channel IDs.
+
+
+KICK OR YOUTUBE NOT WORKING ON THE WEBSITE?
+  Open  https://YOURSITE/api/diag  . It shows what YouTube and Kick answer to your server.
+    status 200 + ok:true   -> that service is reachable.
+    status 403 / 429, or ok:false with a "hint" -> the service is blocking the host's address.
+  Kick: on the setup page, open "Kick says can't find or is blocked?", follow the 3 steps (your own
+        browser is allowed), and the chat then connects directly with no lookup needed.
+  YouTube: a block from the host cannot be fixed from here. Options: try another host/region, or run
+        the PC version (start.bat / start.command) for YouTube.
