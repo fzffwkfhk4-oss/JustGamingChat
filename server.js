@@ -102,21 +102,26 @@ function findLiveId(html) { return findLiveIds(html)[0] || null; }
 // Lenient: only a positively found different channel rejects a video, so a failed check never blocks a good one.
 async function ownedLiveId(ids, channelId, dbg, base) {
   if (!ids.length) return null;
-  if (!channelId && !base) return ids[0];
-  const checked = [];
+  if (ids.length === 1 && !channelId && !base) return ids[0];
+  const checked = [], owned = [];
   for (const id of ids.slice(0, 6)) {
-    let owner = null, ownerUrl = "";
+    let owner = null, ownerUrl = "", views = 0;
     try {
       const t = (await ytGetFull(YT_ORIGIN + "/watch?v=" + id)).text;
       owner = matchFirst(t, /"videoDetails"\s*:\s*\{[^}]*?"channelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /"externalChannelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /itemprop="(?:channelId|identifier)" content="(UC[\w-]{22})"/);
       ownerUrl = (matchFirst(t, /"ownerProfileUrl"\s*:\s*"([^"]+)"/) || matchFirst(t, /"canonicalBaseUrl"\s*:\s*"([^"]+)"/) || "").toLowerCase();
+      views = parseInt(matchFirst(t, /"videoDetails"[\s\S]{0,4000}?"viewCount"\s*:\s*"(\d+)"/) || "0", 10) || 0;
     } catch (e) { owner = null; }
-    checked.push({ id, owner, ownerUrl: ownerUrl.slice(-40) });
+    checked.push({ id, owner, ownerUrl: ownerUrl.slice(-40), views });
     const sameUrl = !!(base && ownerUrl && ownerUrl.endsWith(base.toLowerCase()));
-    if ((!owner && !ownerUrl) || owner === channelId || sameUrl) { if (dbg) dbg.candidates = checked; return id; }
+    if ((!owner && !ownerUrl) || owner === channelId || sameUrl) owned.push({ id, views });
   }
   if (dbg) dbg.candidates = checked;
-  return null;
+  // Several streams of one channel can be live at once: take the one with the most viewers.
+  if (owned.length) return owned.sort(function (x, y) { return y.views - x.views; })[0].id;
+  // The ownership check found nobody: never fail because of it, use the first LIVE video like before.
+  if (dbg) dbg.ownershipFallback = true;
+  return ids[0];
 }
 async function ytGetFull(url) {
   const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
