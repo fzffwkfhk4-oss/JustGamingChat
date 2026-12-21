@@ -1526,7 +1526,7 @@ function boot() {
     if (t.length) p.set("twitch", t.join(","));
     if (k.length) p.set("kick", k.map(function (x) { return x.slug && x.id ? x.slug + ":" + x.id : x.slug || x.id; }).join(","));
     if (tt.length) p.set("tiktok", tt.join(","));
-    if (id.length) p.set("yt", id.join(","));
+    if (id.length) p.set("yt", id.map(function (x) { return String(x).replace(/^@/, ""); }).join(","));
     var ex = splitChannels(inEm.value).filter(isChannelName).slice(0, 5);
     if (ex.length && (id.length || k.length || tt.length)) p.set("emotes", ex.join(","));
     if (inB.value.trim()) p.set("ytbadge", inB.value.trim());
