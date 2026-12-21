@@ -119,9 +119,8 @@ async function ownedLiveId(ids, channelId, dbg, base) {
   if (dbg) dbg.candidates = checked;
   // Several streams of one channel can be live at once: take the one with the most viewers.
   if (owned.length) return owned.sort(function (x, y) { return y.views - x.views; })[0].id;
-  // The ownership check found nobody: never fail because of it, use the first LIVE video like before.
-  if (dbg) dbg.ownershipFallback = true;
-  return ids[0];
+  // Every LIVE video on the page belongs to somebody else (recommended streams): this channel is not live.
+  return null;
 }
 async function ytGetFull(url) {
   const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
