@@ -30,46 +30,6 @@ const CACHE_FILE = path.join(DATA_DIR, "kick-cache.json");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 
-// Admin platform notices. Set ADMIN_PASSWORD in Render environment variables to override the
-// requested starter password. Sessions are memory-only and expire when the server restarts.
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "2256";
-const ADMIN_SESSIONS = new Map();
-const ADMIN_LOGIN_ATTEMPTS = new Map();
-const ADMIN_STATUS_FILE = path.join(DATA_DIR, "platform-notices.json");
-const EMPTY_NOTICES = {
-  twitch: { enabled: false, text: "Not in use right now" },
-  youtube: { enabled: false, text: "Not in use right now" },
-  kick: { enabled: false, text: "Not in use right now" },
-  tiktok: { enabled: false, text: "Not in use right now" }
-};
-let platformNotices = JSON.parse(JSON.stringify(EMPTY_NOTICES));
-try {
-  const saved = JSON.parse(fs.readFileSync(ADMIN_STATUS_FILE, "utf8"));
-  for (const p of Object.keys(EMPTY_NOTICES)) {
-    if (saved[p] && typeof saved[p] === "object") {
-      platformNotices[p] = { enabled: !!saved[p].enabled, text: String(saved[p].text || "").slice(0, 120) };
-    }
-  }
-} catch (_) {}
-function savePlatformNotices() {
-  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(ADMIN_STATUS_FILE, JSON.stringify(platformNotices, null, 2)); }
-  catch (e) { log("Could not save platform notices:", e.message); }
-}
-function readRequestJson(req) {
-  return new Promise((resolve, reject) => {
-    let body = "";
-    req.on("data", chunk => { body += chunk; if (body.length > 12000) { reject(new Error("request too large")); req.destroy(); } });
-    req.on("end", () => { try { resolve(body ? JSON.parse(body) : {}); } catch (_) { reject(new Error("invalid JSON")); } });
-    req.on("error", reject);
-  });
-}
-function adminAuthorized(req, url) {
-  const token = String(req.headers["x-admin-session"] || url.searchParams.get("session") || "");
-  const expiry = ADMIN_SESSIONS.get(token);
-  if (!expiry || expiry < Date.now()) { ADMIN_SESSIONS.delete(token); return false; }
-  return true;
-}
-
 // ------------------------------------------------------------------ YouTube
 // YouTube's chat popout (youtube.com/live_chat?v=ID) loads messages from an internal endpoint,
 // youtubei/v1/live_chat/get_live_chat. We do what that page does. This is unofficial, so if YouTube
@@ -168,6 +128,42 @@ async function ytGetFull(url) {
   if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
   return { text: await r.text(), url: r.url };
 }
+// Most reliable way to find a channel's live stream: take the videos the channel itself published (its upload feed
+// and its Streams tab), open each one, and keep those that are live AND owned by this channel. Recommended
+// streams of other channels can never get in, because only this channel's own videos are looked at.
+async function viaFeed(base, channelId, dbg) {
+  const d = dbg.feed = {};
+  if (!channelId) {
+    try {
+      const t = (await ytGetFull(YT_ORIGIN + base)).text;
+      channelId = matchFirst(t, /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ||
+                  matchFirst(t, /"channelMetadataRenderer"[\s\S]{0,1200}?"externalId":"(UC[\w-]{22})"/) || matchFirst(t, /"externalId":"(UC[\w-]{22})"/);
+    } catch (e) { d.homeError = String(e.message).slice(0, 80); }
+  }
+  d.channelId = channelId || null;
+  if (!channelId) return null;
+  const ids = [];
+  const add = function (x) { if (x && !ids.includes(x)) ids.push(x); };
+  try { const t = (await ytGetFull(YT_ORIGIN + base + "/streams")).text; findLiveIds(t).forEach(add); d.streamsTab = ids.length; } catch (e) { d.streamsError = String(e.message).slice(0, 80); }
+  try {
+    const x = (await ytGetFull(YT_ORIGIN + "/feeds/videos.xml?channel_id=" + channelId)).text, re = /<yt:videoId>([\w-]{11})<\/yt:videoId>/g; let m;
+    while ((m = re.exec(x))) add(m[1]);
+    d.rss = ids.length;
+  } catch (e) { d.rssError = String(e.message).slice(0, 80); }
+  const list = ids.slice(0, 10);
+  const res = await Promise.all(list.map(async function (id) {
+    try {
+      const t = (await ytGetFull(YT_ORIGIN + "/watch?v=" + id)).text;
+      const owner = matchFirst(t, /"videoDetails"\s*:\s*\{[^}]*?"channelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /"externalChannelId"\s*:\s*"(UC[\w-]{22})"/);
+      const live = /"isLiveNow"\s*:\s*true/.test(t);
+      const views = parseInt(matchFirst(t, /"videoDetails"[\s\S]{0,4000}?"viewCount"\s*:\s*"(\d+)"/) || "0", 10) || 0;
+      return { id, owner, live, views };
+    } catch (e) { return { id, error: true }; }
+  }));
+  d.checked = res.map(function (r) { return { id: r.id, owner: r.owner ? r.owner.slice(0, 8) : null, live: !!r.live }; });
+  const good = res.filter(function (r) { return r.live && (!r.owner || r.owner === channelId); }).sort(function (a, b) { return b.views - a.views; });
+  return good.length ? { videoId: good[0].id, channelId } : null;
+}
 // Find the live video of a channel. Tries the channel's /live page first, then its /streams tab, because
 // YouTube serves these pages differently depending on the visitor, and one check alone can miss a live stream.
 async function ytResolve(input, dbg) {
@@ -185,15 +181,15 @@ async function ytResolve(input, dbg) {
   const channelId = matchFirst(html, /"externalId":"(UC[\w-]{22})"/) || matchFirst(html, /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ||
                     matchFirst(html, /"channelId":"(UC[\w-]{22})"/);
   if (id && live) return { videoId: id, channelId };
-  // The page can be the channel's home page with the live stream embedded in it: look for a video carrying a LIVE badge.
-  const inPage = await ownedLiveId(findLiveIds(html), channelId, dbg, p.live.replace(/\/live$/, ''));
-  dbg.livePage.scan = inPage || null;
-  if (inPage) return { videoId: inPage, channelId };
+  // The /live page can list other channels' streams, so it is never scanned. Look at this channel's own videos instead.
+  const base0 = p.live.replace(/\/live$/, "");
+  const vf = await viaFeed(base0, (/^\/channel\//.test(p.live) ? p.live.split("/")[2] : null) || channelId, dbg);
+  if (vf) return vf;
   // Second try: the Streams tab lists a LIVE badge on a running stream.
   const base = p.live.replace(/\/live$/, "");
   try {
     const h2 = (await ytGetFull(YT_ORIGIN + base + "/streams")).text;
-    const found = await ownedLiveId(findLiveIds(h2), matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId, dbg, base);
+    const found = findLiveId(h2);
     dbg.streamsTab = { bytes: h2.length, liveVideo: found };
     if (found) return { videoId: found, channelId: matchFirst(h2, /"externalId":"(UC[\w-]{22})"/) || channelId };
   } catch (e) { dbg.streamsTab = { error: String(e.message) }; }
@@ -201,7 +197,7 @@ async function ytResolve(input, dbg) {
   if (channelId && !/^\/channel\//.test(p.live)) {
     try {
       const g3 = await ytGetFull(YT_ORIGIN + "/channel/" + channelId + "/live");
-      const id3 = matchFirst(g3.url, /[?&]v=([\w-]{11})/) || matchFirst(g3.text, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/) || await ownedLiveId(findLiveIds(g3.text), channelId, dbg, p.live.replace(/\/live$/, ''));
+      const id3 = matchFirst(g3.url, /[?&]v=([\w-]{11})/) || matchFirst(g3.text, /<link rel="canonical" href="[^"]*[?&]v=([\w-]{11})"/);
       dbg.channelIdLive = { finalUrl: g3.url.slice(0, 100), videoId: id3 || null };
       if (id3) return { videoId: id3, channelId };
     } catch (e) { dbg.channelIdLive = { error: String(e.message) }; }
@@ -623,36 +619,6 @@ const server = http.createServer(async (req, res) => {
       if (gz) hdr["Content-Encoding"] = "gzip";
       res.writeHead(200, hdr);
       return res.end(gz ? pageCache[origin].gz : pageCache[origin].raw);
-    }
-    if (u.pathname === "/api/admin/status" && req.method === "GET") {
-      return json(200, { platforms: platformNotices });
-    }
-    if (u.pathname === "/api/admin/login" && req.method === "POST") {
-      const ip = clientIp(req), now = Date.now(), attempt = ADMIN_LOGIN_ATTEMPTS.get(ip) || { at: now, count: 0 };
-      if (now - attempt.at > 60000) { attempt.at = now; attempt.count = 0; }
-      if (attempt.count >= 8) return json(429, { error: "Too many attempts. Wait a minute and try again." });
-      attempt.count++; ADMIN_LOGIN_ATTEMPTS.set(ip, attempt);
-      let body; try { body = await readRequestJson(req); } catch (e) { return json(400, { error: e.message }); }
-      if (String(body.password || "") !== ADMIN_PASSWORD) return json(401, { error: "Incorrect password." });
-      const crypto = require("crypto"), session = crypto.randomBytes(32).toString("hex");
-      ADMIN_SESSIONS.set(session, Date.now() + 8 * 60 * 60 * 1000);
-      return json(200, { ok: true, session, platforms: platformNotices });
-    }
-    if (u.pathname === "/api/admin/status" && req.method === "POST") {
-      if (!adminAuthorized(req, u)) return json(401, { error: "Admin login required." });
-      let body; try { body = await readRequestJson(req); } catch (e) { return json(400, { error: e.message }); }
-      const incoming = body.platforms || {};
-      for (const p of Object.keys(EMPTY_NOTICES)) {
-        const item = incoming[p] || {};
-        platformNotices[p] = { enabled: !!item.enabled, text: String(item.text || "").trim().slice(0, 120) };
-      }
-      savePlatformNotices();
-      return json(200, { ok: true, platforms: platformNotices });
-    }
-    if (u.pathname === "/api/admin/logout" && req.method === "POST") {
-      const token = String(req.headers["x-admin-session"] || "");
-      ADMIN_SESSIONS.delete(token);
-      return json(200, { ok: true });
     }
     if (u.pathname === "/api/diag") {          // open this in a browser to see what YouTube / Kick answer to THIS server
       const out = { public: PUBLIC, node: process.version };

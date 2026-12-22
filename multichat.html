@@ -32,9 +32,6 @@
   html, body { margin: 0; height: 100%; background: transparent; font-family: Roboto, "Segoe UI", sans-serif; color: #eee; }
   body.setup { background: radial-gradient(900px 600px at 12% 8%, rgba(124,92,255,.38), transparent 60%), radial-gradient(800px 600px at 92% 18%, rgba(0,200,170,.22), transparent 60%), radial-gradient(900px 700px at 50% 110%, rgba(255,80,160,.22), transparent 60%), #0d0d14; background-attachment: fixed; min-height: 100%; }
   #chat { display: none; flex-direction: column; height: 100vh; }
-  #platform-notices { display:flex; flex-direction:column; gap:5px; padding:6px 8px 0; }
-  .platform-notice { display:flex; align-items:center; gap:8px; padding:8px 11px; border-radius:8px; background:rgba(20,20,28,.88); border:1px solid rgba(255,255,255,.18); color:#fff; font-size:14px; font-weight:700; text-shadow:0 1px 3px #000; }
-  .platform-notice .notice-platform { opacity:.75; text-transform:uppercase; font-size:10px; letter-spacing:.08em; }
   body.live #chat { display: flex; }
   #setup { display: none; max-width: 520px; margin: 28px auto; padding: 28px 24px 20px; background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   @media (max-width: 560px) { #setup { margin: 0; border-radius: 0; border-left: 0; border-right: 0; } }
@@ -206,27 +203,10 @@
     <p class="beta"><b>Beta:</b> JustGamingChat is still in beta, so some things may not work or may change. If something breaks, try the website version, or check back for an update.</p>
     <p class="dlnote">Needs <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">Node.js</a> (free) installed. Unzip, then double-click <b>start.bat</b> on Windows or <b>start.command</b> on Mac.</p>
   </div>
-  <div style="margin-top:14px;text-align:center"><button type="button" id="admin-open" style="width:auto;padding:7px 14px;font-size:12px;background:#252536;border:1px solid #555">Admin panel</button></div>
-  <section id="admin-panel" style="display:none;margin-top:12px;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(0,0,0,.22)">
-    <h2 style="font-size:17px;margin:0 0 10px">Platform notice admin</h2>
-    <div id="admin-login">
-      <label for="admin-password">Admin password</label>
-      <input id="admin-password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin password">
-      <button type="button" id="admin-login-btn">Unlock admin panel</button>
-    </div>
-    <div id="admin-editor" style="display:none">
-      <p style="font-size:12px;opacity:.75;margin:0 0 10px">Turn on a notice to show it above chat messages from that platform. Leave it off to show normal chat.</p>
-      <div id="admin-fields"></div>
-      <button type="button" id="admin-save">Save platform notices</button>
-      <button type="button" id="admin-logout" style="background:#333">Lock panel</button>
-    </div>
-    <div id="admin-feedback" role="status" style="font-size:12px;margin-top:8px"></div>
-  </section>
   <div class="credit">Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></div>
 </div>
 
 <div id="chat">
-  <div id="platform-notices" aria-live="polite"></div>
   <div id="connect" aria-live="polite"></div>
   <div id="scroll"><div id="list"></div></div>
 </div>
@@ -1546,7 +1526,7 @@ function boot() {
     if (t.length) p.set("twitch", t.join(","));
     if (k.length) p.set("kick", k.map(function (x) { return x.slug && x.id ? x.slug + ":" + x.id : x.slug || x.id; }).join(","));
     if (tt.length) p.set("tiktok", tt.join(","));
-    if (id.length) p.set("yt", id.join(","));
+    if (id.length) p.set("yt", id.map(function (x) { return String(x).replace(/^@/, ""); }).join(","));
     var ex = splitChannels(inEm.value).filter(isChannelName).slice(0, 5);
     if (ex.length && (id.length || k.length || tt.length)) p.set("emotes", ex.join(","));
     if (inB.value.trim()) p.set("ytbadge", inB.value.trim());
@@ -1585,76 +1565,5 @@ function boot() {
 }
 if (typeof window !== "undefined" && !window.__TEST__) boot();
 </script>
-
-<script>
-(function () {
-  "use strict";
-  var session = "";
-  var names = { twitch: "Twitch", youtube: "YouTube", kick: "Kick", tiktok: "TikTok" };
-  function api(path, options) {
-    options = options || {};
-    options.headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
-    if (session) options.headers["X-Admin-Session"] = session;
-    return fetch(path, options).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Request failed"); return d; }); });
-  }
-  function renderNotices(platforms) {
-    var root = document.getElementById("platform-notices");
-    if (!root) return;
-    root.textContent = "";
-    Object.keys(names).forEach(function (p) {
-      var item = platforms && platforms[p];
-      if (!item || !item.enabled || !item.text) return;
-      var box = document.createElement("div"); box.className = "platform-notice";
-      var label = document.createElement("span"); label.className = "notice-platform"; label.textContent = names[p];
-      var msg = document.createElement("span"); msg.textContent = item.text;
-      box.appendChild(label); box.appendChild(msg); root.appendChild(box);
-    });
-  }
-  function loadPublic() { api("/api/admin/status").then(function (d) { renderNotices(d.platforms); }).catch(function () {}); }
-  function feedback(t, bad) { var n = document.getElementById("admin-feedback"); if (n) { n.textContent = t; n.style.color = bad ? "#ff9b9b" : "#9ee6ae"; } }
-  function editor(platforms) {
-    document.getElementById("admin-login").style.display = "none";
-    document.getElementById("admin-editor").style.display = "block";
-    var root = document.getElementById("admin-fields"); root.textContent = "";
-    Object.keys(names).forEach(function (p) {
-      var item = platforms[p] || { enabled: false, text: "Not in use right now" };
-      var wrap = document.createElement("div");
-      wrap.style.cssText = "padding:9px 0;border-top:1px solid rgba(255,255,255,.1)";
-      var label = document.createElement("label");
-      var check = document.createElement("input"); check.type = "checkbox"; check.id = "admin-enabled-" + p; check.checked = !!item.enabled; check.style.width = "auto"; check.style.marginRight = "7px";
-      label.appendChild(check); label.appendChild(document.createTextNode("Show notice for " + names[p]));
-      var input = document.createElement("input"); input.type = "text"; input.maxLength = 120; input.id = "admin-text-" + p; input.value = item.text || ""; input.placeholder = "e.g. Not in use right now"; input.style.marginTop = "6px";
-      wrap.appendChild(label); wrap.appendChild(input); root.appendChild(wrap);
-    });
-    renderNotices(platforms);
-  }
-  function init() {
-    var open = document.getElementById("admin-open"), panel = document.getElementById("admin-panel");
-    if (open && panel) {
-      open.addEventListener("click", function () { panel.style.display = panel.style.display === "none" ? "block" : "none"; });
-      document.getElementById("admin-login-btn").addEventListener("click", function () {
-        var password = document.getElementById("admin-password").value;
-        api("/api/admin/login", { method: "POST", body: JSON.stringify({ password: password }) }).then(function (d) {
-          session = d.session; editor(d.platforms); feedback("Admin panel unlocked.");
-        }).catch(function (e) { feedback(e.message, true); });
-      });
-      document.getElementById("admin-password").addEventListener("keydown", function (e) { if (e.key === "Enter") document.getElementById("admin-login-btn").click(); });
-      document.getElementById("admin-save").addEventListener("click", function () {
-        var platforms = {};
-        Object.keys(names).forEach(function (p) { platforms[p] = { enabled: document.getElementById("admin-enabled-" + p).checked, text: document.getElementById("admin-text-" + p).value }; });
-        api("/api/admin/status", { method: "POST", body: JSON.stringify({ platforms: platforms }) }).then(function (d) { renderNotices(d.platforms); feedback("Notices saved."); }).catch(function (e) { feedback(e.message, true); });
-      });
-      document.getElementById("admin-logout").addEventListener("click", function () {
-        api("/api/admin/logout", { method: "POST", body: "{}" }).catch(function () {});
-        session = ""; document.getElementById("admin-editor").style.display = "none"; document.getElementById("admin-login").style.display = "block"; document.getElementById("admin-password").value = ""; feedback("Admin panel locked.");
-      });
-    }
-    loadPublic();
-    setInterval(loadPublic, 15000);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-
 </body>
 </html>
