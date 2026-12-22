@@ -41,12 +41,27 @@ function ytHeaders(extra) {
 const TYPO_MSG = "Did you type this right? Type the channel and try again...";
 function typoErr(keepTrying) { const e = new Error(TYPO_MSG); e.typo = true; e.keepTrying = !!keepTrying; return e; }
 const YT_BACKLOG = process.env.YT_BACKLOG === undefined ? 5 : Math.max(0, Number(process.env.YT_BACKLOG) || 0);   // old messages shown on connect
-async function ytGet(url) {
-  const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
-  if (r.status === 404) throw typoErr(false);                 // that channel / video does not exist
-  if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
-  return r.text();
+const ytRecent = [];   // last YouTube problems, shown in /api/diag to find out why a first try fails
+function ytNote(msg) { ytRecent.push(new Date().toISOString().slice(11, 19) + " " + String(msg).slice(0, 140)); if (ytRecent.length > 25) ytRecent.shift(); }
+// One request to YouTube, tried up to 3 times when it fails for a passing reason (network error, 429, 5xx, consent page).
+async function ytFetchText(url, what) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, { headers: ytHeaders(), redirect: "follow", signal: AbortSignal.timeout(12000) });
+      if (r.status === 404) throw typoErr(false);
+      if (r.ok) return { text: await r.text(), url: r.url };
+      last = new Error("YouTube answered HTTP " + r.status);
+      ytNote(what + " HTTP " + r.status + " (try " + (i + 1) + ")");
+    } catch (e) {
+      if (e.typo) throw e;
+      last = e; ytNote(what + " " + (e.name === "TimeoutError" ? "timed out" : e.message) + " (try " + (i + 1) + ")");
+    }
+    await new Promise((ok) => setTimeout(ok, 350 * (i + 1)));
+  }
+  throw last;
 }
+async function ytGet(url) { return (await ytFetchText(url, url.replace(YT_ORIGIN, "").slice(0, 40))).text; }
 // Accepts: 11-char video ID, any youtube URL, @handle, or a UC... channel ID. Returns { videoId } or { live: path }.
 function parseYtInput(input) {
   const s = String(input || "").trim();
@@ -122,12 +137,7 @@ async function ownedLiveId(ids, channelId, dbg, base) {
   // Every LIVE video on the page belongs to somebody else (recommended streams): this channel is not live.
   return null;
 }
-async function ytGetFull(url) {
-  const r = await fetch(url, { headers: ytHeaders(), redirect: "follow" });
-  if (r.status === 404) throw typoErr(false);
-  if (!r.ok) throw new Error("YouTube answered HTTP " + r.status);
-  return { text: await r.text(), url: r.url };
-}
+async function ytGetFull(url) { return ytFetchText(url, url.replace(YT_ORIGIN, "").slice(0, 40)); }
 // Most reliable way to find a channel's live stream: take the videos the channel itself published (its upload feed
 // and its Streams tab), open each one, and keep those that are live AND owned by this channel. Recommended
 // streams of other channels can never get in, because only this channel's own videos are looked at.
@@ -210,7 +220,12 @@ async function ytResolve(input, dbg) {
 }
 
 async function ytSession(videoId, direct) {
-  const html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + encodeURIComponent(videoId));
+  let html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + encodeURIComponent(videoId));
+  if (!/"INNERTUBE_API_KEY"/.test(html) || !/liveChatRenderer/.test(html)) {      // YouTube sometimes serves a stripped page first: ask once more
+    ytNote("live_chat page without chat data, asking again");
+    await new Promise((ok) => setTimeout(ok, 500));
+    html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + encodeURIComponent(videoId));
+  }
   const key = matchFirst(html, /"INNERTUBE_API_KEY":"([^"]+)"/);
   const version = matchFirst(html, /"INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)"/) || matchFirst(html, /"clientVersion":"([^"]+)"/);
   const data = extractJson(html, "ytInitialData");
@@ -361,7 +376,7 @@ function ytStream(req, res, input) {
       } catch (e) {
         if (closed) break;
         fails++;
-        log("youtube:", e.message);
+        log("youtube:", e.message); ytNote("stream: " + e.message);
         status("error", e.message);
         if (e.typo && !e.keepTrying) { status("closed", e.message); break; }                // typo: retrying cannot help
         const notLive = !!e.keepTrying || /not live|no live chat/.test(e.message);          // wait for the stream to start
@@ -634,6 +649,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/diag") {          // open this in a browser to see what YouTube / Kick answer to THIS server
       const out = { public: PUBLIC, node: process.version };
+      Object.defineProperty(out, "ytRecent", { enumerable: true, get: function () { return ytRecent.slice(); } });
       const probe = async (name, url, headers, test) => {
         try { const r = await fetch(url, { headers, redirect: "manual" }); const t = (await r.text()).slice(0, 400000);
           out[name] = { status: r.status, redirectedTo: r.headers.get("location") || undefined, ok: r.ok && (!test || test(t)), hint: r.ok && test && !test(t) ? "page loaded but is not the expected page (consent or bot check?)" : undefined };
