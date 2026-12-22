@@ -70,6 +70,11 @@
   #setup select { padding: 10px; }
   #preview { margin-top: 14px; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; min-height: 110px; overflow: hidden; }
   #preview .row { animation: none; }
+  .row.evt { padding: calc(4px * var(--sz, 1)) calc(8px * var(--sz, 1)); border-left: calc(4px * var(--sz, 1)) solid var(--ec, #9147ff); border-radius: calc(4px * var(--sz, 1)); background: linear-gradient(90deg, rgba(145,71,255,.30), rgba(145,71,255,0)); }
+  .row.evt-raid { --ec: #ff8a00; background: linear-gradient(90deg, rgba(255,138,0,.30), rgba(255,138,0,0)); }
+  .row.evt-gift { --ec: #ff4fa3; background: linear-gradient(90deg, rgba(255,79,163,.30), rgba(255,79,163,0)); }
+  .row.evt .etext { color: #fff; }
+  .row.evt .emsg { color: #ddd; font-weight: 600; }
   /* ---- connect screen ---- */
   #connect { display: none; position: fixed; inset: 0; z-index: 50; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 16px; text-align: center; color: #fff; pointer-events: none; transition: opacity .7s ease; text-shadow: 0 1px 4px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.6); }
   #connect.on { display: flex; }
@@ -161,6 +166,9 @@
   <div class="pf"><span class="ptag">7TV</span><span class="pcolon">:</span><input id="in-emotes" aria-label="Twitch names whose 7TV emotes to use for YouTube, Kick and TikTok" title="7TV emotes for YouTube, Kick and TikTok chat: type a Twitch channel name whose 7TV emote set to use" placeholder="7TV emotes from a Twitch name (optional)" autocomplete="off" spellcheck="false"></div>
   <label for="in-size">Message size in % (100 = normal; scales text, names, logos, badges and emotes)</label>
   <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show Twitch subs, gifted subs and raids</label>
+  <label for="in-fade" style="margin-top:16px">Fade messages out after (seconds, 0 = never)</label>
+  <input id="in-fade" type="number" min="0" max="600" step="5" value="0" autocomplete="off">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-logos" type="checkbox" checked style="width:auto;margin:0"> Show platform logos next to names</label>
   <label>Text shadow</label>
   <div class="row2">
@@ -342,6 +350,31 @@ function parsePrivmsg(line) {
     timestamp: Number(tags["tmi-sent-ts"]) || Date.now()
   };
 }
+// Twitch "notices": subs, resubs, gifted subs and raids. Returns a message object shown as a highlighted row.
+function parseUsernotice(line) {
+  var rest = line, tags = {};
+  if (rest.charAt(0) === "@") { var sp = rest.indexOf(" "); tags = parseTags(rest.slice(1, sp)); rest = rest.slice(sp + 1); }
+  var m = /^:[^ ]+ USERNOTICE #([^ ]+)(?: :(.*))?$/.exec(rest);
+  if (!m) return null;
+  var id = tags["msg-id"], kind;
+  if (id === "raid") kind = "raid";
+  else if (id === "sub" || id === "resub" || id === "giftpaidupgrade" || id === "anongiftpaidupgrade") kind = "sub";
+  else if (id === "submysterygift") kind = "gift";
+  else if (id === "subgift" || id === "anonsubgift") { if (tags["msg-param-community-gift-id"]) return null; kind = "gift"; }   // part of a mass gift: the one summary line is enough
+  else return null;
+  var sys = tags["system-msg"] || "";
+  if (!sys) return null;
+  var text = m[2] || "";
+  return {
+    id: "twitch-n-" + (tags["id"] || Date.now() + Math.random()),
+    platform: "twitch", notice: kind,
+    username: tags["display-name"] || "", color: "", userId: "", roomId: tags["room-id"] || "",
+    channel: m[1].toLowerCase(), badges: [],
+    sysText: sys,
+    parts: text ? buildParts(text, tags["emotes"]) : [],
+    timestamp: Number(tags["tmi-sent-ts"]) || Date.now()
+  };
+}
 function connectTwitch(channels, h) {
   var chans = (Array.isArray(channels) ? channels : [channels]).map(function (c) {
     return String(c).trim().toLowerCase().replace(/^#/, "");
@@ -365,6 +398,7 @@ function connectTwitch(channels, h) {
         // anchored on purpose: a chat message that merely contains "JOIN #x" must not count
         else if ((jm = /^:[^ ]+ JOIN #(\S+)$/.exec(line))) { retry = 0; status(jm[1].toLowerCase(), "connected"); }
         else if (/^:tmi\.twitch\.tv RECONNECT/.test(line)) ws.close();
+        else if (line.indexOf(" USERNOTICE ") > 0) { if (h.events !== false) { var nm = parseUsernotice(line); if (nm) h.onMessage(nm); } }
         else { var msg = parsePrivmsg(line); if (msg) h.onMessage(msg); }
       });
     };
@@ -1049,7 +1083,25 @@ function el(tag, cls, text) {
   if (text != null) n.textContent = text; // textContent only: chat can never inject HTML
   return n;
 }
+function renderNotice(m) {
+  var row = el("div", "row evt evt-" + m.notice);
+  row.setAttribute("data-id", m.id);
+  row.setAttribute("data-ts", String(m.timestamp));
+  var logo = el("span", "rlogo"); logo.style.display = "inline-flex"; logo.innerHTML = LOGOS[m.platform];
+  row.appendChild(logo);
+  row.appendChild(el("span", "etext", m.sysText));
+  if (m.parts && m.parts.length) {
+    var t = el("span", "text emsg");
+    applyEmotes(m.parts, m.roomId || "ch:" + m.channel).forEach(function (p) {
+      if (p.type === "emote") { var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name; t.appendChild(img); }
+      else t.appendChild(document.createTextNode(p.value));
+    });
+    row.appendChild(t);
+  }
+  return row;
+}
 function renderRow(m) {
+  if (m.notice) return renderNotice(m);
   var row = el("div", "row");
   row.setAttribute("data-id", m.id);
   row.setAttribute("data-ts", String(m.timestamp));
@@ -1187,9 +1239,17 @@ function startChat(opts) {
     if (document.hidden || !h) finish(); else requestAnimationFrame(step);
     setTimeout(finish, 600);                         // never lose messages if frames are not being drawn
   }
+  function fadeLater(row) {       // fade=SECONDS: a message melts away after this long on screen
+    setTimeout(function () {
+      row.style.transition = "opacity .8s ease";
+      row.style.opacity = "0";
+      setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 850);
+    }, opts.fade * 1000);
+  }
   function rowOf(m) {            // the row built in the background by the ready gate, or a fresh one
     var row = m._row || renderRow(m); m._row = null;
     paintFixRow(row);             // paint / 7TV badge that arrived while it waited in the queue
+    if (opts.fade > 0) fadeLater(row);
     return row;
   }
   // Add a group of rows in one go (one layout, one scroll, one glide).
@@ -1382,7 +1442,7 @@ function startChat(opts) {
     if (cs.on && !cs.timer && !cs.done) cs.timer = setTimeout(evaluate, 60);
   }
   if (cs.on) cs.timer = setTimeout(evaluate, 400);
-  var h = { onKick: function (chatroomId, userId) {
+  var h = { events: opts.events, onKick: function (chatroomId, userId) {
     return Promise.race([load7tvSet("https://7tv.io/v3/users/kick/" + encodeURIComponent(userId)).then(function (o) { emoteRooms["kick:" + chatroomId] = o; }), delay(2000)]);
   }, onMessage: onMessage, onStatus: onStatus, onChannel: function (channelId, label) {
     var own = channelId ? load7tvSet("https://7tv.io/v3/users/youtube/" + encodeURIComponent(channelId)).then(function (o) { emoteRooms["yt:" + (label || "")] = o; }) : Promise.resolve();
@@ -1441,6 +1501,8 @@ function boot() {
     size: parseSize(q.get("size")),
     paints: q.get("paints") !== "0",
     logos: q.get("logos") !== "0",
+    events: q.get("events") !== "0",
+    fade: Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)),
     bg: /^(dark|black|white|#[0-9a-f]{3,8})$/i.test(q.get("bg") || "") ? ({ dark: "#18181b", black: "#000", white: "#fff" }[(q.get("bg") || "").toLowerCase()] || q.get("bg")) : "",
     hold: q.has("hold") ? Math.min(5000, Math.max(0, parseInt(q.get("hold"), 10) || 0)) : 1500,
     pace: q.has("pace") ? Math.min(1000, Math.max(0, parseInt(q.get("pace"), 10) || 0)) : 100,
@@ -1467,8 +1529,9 @@ function boot() {
     if (ow > 0) { p.set("outline", Math.min(8, ow)); if (inOc.value.toLowerCase() !== "#000000") p.set("olcolor", inOc.value.slice(1).toLowerCase()); }
     return p;
   }
-  var inLg = document.getElementById("in-logos");
+  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inFd = document.getElementById("in-fade");
   inLg.addEventListener("change", function () { pv.classList.toggle("no-logos", !inLg.checked); build(); });
+  inEv.addEventListener("change", build); inFd.addEventListener("input", build);
   var pvBuilt = false;
   function preview() {
     var look = parseLook(lookQuery());
@@ -1539,6 +1602,8 @@ function boot() {
     var sz = Math.round(parseSize(inSz.value) * 100);
     if (sz !== 100) p.set("size", sz);
     if (!inLg.checked) p.set("logos", "0");
+    if (!inEv.checked) p.set("events", "0");
+    var fd = Math.max(0, Math.min(600, parseInt(inFd.value, 10) || 0)); if (fd) p.set("fade", fd);
     lookQuery().forEach(function (v, k) { p.set(k, v); });
     var tk = new URLSearchParams(location.search).get("token"); if (tk) p.set("token", tk);
     var base = location.href.split("?")[0].split("#")[0];

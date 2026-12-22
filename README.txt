@@ -102,3 +102,10 @@ CONNECT SCREEN
 YouTube already gets the global 7TV emotes, plus the channel's own set if the streamer linked their YouTube to 7TV.
 To borrow a Twitch channel's 7TV set for YouTube, Kick and TikTok chat, fill the "7TV" box in the menu,
 or add  &emotes=twitchname  (up to 5, comma separated) to the link.
+
+Subs, gifted subs and raids / fading messages
+---------------------------------------------
+Twitch subs, resubs, gifted subs (a mass gift shows as one line) and raids appear as highlighted rows.
+  events=0   turns them off
+  fade=30    each message fades away 30 seconds after it appears (0 or missing = never)
+Both are in the menu too.
