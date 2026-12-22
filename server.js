@@ -365,10 +365,10 @@ function ytStream(req, res, input) {
         status("error", e.message);
         if (e.typo && !e.keepTrying) { status("closed", e.message); break; }                // typo: retrying cannot help
         const notLive = !!e.keepTrying || /not live|no live chat/.test(e.message);          // wait for the stream to start
-        if (notLive && !e.typo) status("error", e.message + ", checking again " + (fails <= 4 ? "in a few seconds" : "every 20 s"));
+        if (notLive && !e.typo) status("error", e.message + ", checking again " + (fails <= 5 ? "in a few seconds" : "every 20 s"));
         session = fails % 5 === 0 ? null : session;           // every 5th failure start over from scratch
         if (!session || !session.cont) session = null;
-        await new Promise((ok) => { timer = setTimeout(ok, notLive ? (fails <= 4 ? 3000 : 20000) : Math.min(30000, 2000 * fails)); });
+        await new Promise((ok) => { timer = setTimeout(ok, notLive ? (fails <= 5 ? 3000 : 20000) : Math.min(30000, 2000 * fails)); });
       }
     }
     if (!closed) res.end();
