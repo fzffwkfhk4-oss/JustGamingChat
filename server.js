@@ -150,18 +150,20 @@ async function viaFeed(base, channelId, dbg) {
     while ((m = re.exec(x))) add(m[1]);
     d.rss = ids.length;
   } catch (e) { d.rssError = String(e.message).slice(0, 80); }
-  const list = ids.slice(0, 10);
-  const res = await Promise.all(list.map(async function (id) {
-    try {
-      const t = (await ytGetFull(YT_ORIGIN + "/watch?v=" + id)).text;
-      const owner = matchFirst(t, /"videoDetails"\s*:\s*\{[^}]*?"channelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /"externalChannelId"\s*:\s*"(UC[\w-]{22})"/);
-      const live = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(t) || (/"isLiveContent"\s*:\s*true/.test(t) && !/"endTimestamp"|"isUpcoming"\s*:\s*true|"isPostLiveDvr"\s*:\s*true/.test(t));
-      const views = parseInt(matchFirst(t, /"videoDetails"[\s\S]{0,4000}?"viewCount"\s*:\s*"(\d+)"/) || "0", 10) || 0;
-      return { id, owner, live, views };
-    } catch (e) { return { id, error: true }; }
-  }));
-  d.checked = res.map(function (r) { return { id: r.id, owner: r.owner ? r.owner.slice(0, 8) : null, live: !!r.live, err: r.error || undefined }; });
-  const good = res.filter(function (r) { return r.live && (!r.owner || r.owner === channelId); }).sort(function (a, b) { return b.views - a.views; });
+  // The watch page is often refused for servers, but the live-chat popout works: a video is live when it has a live (non-replay) chat.
+  const list = ids.slice(0, 8), res = [];
+  for (let i = 0; i < list.length; i += 3) {
+    res.push.apply(res, await Promise.all(list.slice(i, i + 3).map(async function (id, k) {
+      try {
+        const html = await ytGet(YT_ORIGIN + "/live_chat?is_popout=1&v=" + id);
+        const data = extractJson(html, "ytInitialData");
+        const lc = data && data.contents && data.contents.liveChatRenderer;
+        return { id, owner: channelId, live: !!lc && !lc.isReplay, views: 1000 - (i + k) };
+      } catch (e) { return { id, error: String(e.message).slice(0, 60) }; }
+    })));
+  }
+  d.checked = res.map(function (r) { return { id: r.id, live: !!r.live, err: r.error || undefined }; });
+  const good = res.filter(function (r) { return r.live; }).sort(function (a, b) { return b.views - a.views; });
   return good.length ? { videoId: good[0].id, channelId } : null;
 }
 // Find the live video of a channel. Tries the channel's /live page first, then its /streams tab, because
