@@ -298,6 +298,7 @@ function ytAction(a) {
   };
 }
 
+const ytResolveCache = new Map();   // input -> { r, t }: a reload or a second viewer skips the slow lookup
 // One SSE connection from the page = one polling loop. Stops when the page disconnects.
 function ytStream(req, res, input) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
@@ -319,8 +320,17 @@ function ytStream(req, res, input) {
       try {
         if (!session) {
           status("connecting");
-          resolved = await ytResolve(input);
-          session = await ytSession(resolved.videoId, resolved.direct);
+          const hit = ytResolveCache.get(input);
+          const fromCache = !!(hit && Date.now() - hit.t < 600000);
+          resolved = fromCache ? hit.r : await ytResolve(input);
+          try { session = await ytSession(resolved.videoId, resolved.direct); }
+          catch (e2) {
+            if (!fromCache) throw e2;
+            ytResolveCache.delete(input);       // the cached stream ended: look up again right away
+            resolved = await ytResolve(input);
+            session = await ytSession(resolved.videoId, resolved.direct);
+          }
+          if (!resolved.direct) { ytResolveCache.set(input, { r: resolved, t: Date.now() }); if (ytResolveCache.size > 500) ytResolveCache.clear(); }
           if (!resolved.channelId) {   // best effort, only used for the channel's 7TV emotes
             ytGet(YT_ORIGIN + "/watch?v=" + resolved.videoId).then((h) => {
               const id = matchFirst(h, /"channelId":"(UC[\w-]{22})"/);
@@ -355,10 +365,10 @@ function ytStream(req, res, input) {
         status("error", e.message);
         if (e.typo && !e.keepTrying) { status("closed", e.message); break; }                // typo: retrying cannot help
         const notLive = !!e.keepTrying || /not live|no live chat/.test(e.message);          // wait for the stream to start
-        if (notLive && !e.typo) status("error", e.message + ", checking again every 20 s");
+        if (notLive && !e.typo) status("error", e.message + ", checking again " + (fails <= 4 ? "in a few seconds" : "every 20 s"));
         session = fails % 5 === 0 ? null : session;           // every 5th failure start over from scratch
         if (!session || !session.cont) session = null;
-        await new Promise((ok) => { timer = setTimeout(ok, notLive ? 20000 : Math.min(30000, 2000 * fails)); });
+        await new Promise((ok) => { timer = setTimeout(ok, notLive ? (fails <= 4 ? 3000 : 20000) : Math.min(30000, 2000 * fails)); });
       }
     }
     if (!closed) res.end();
