@@ -155,12 +155,12 @@ async function viaFeed(base, channelId, dbg) {
     try {
       const t = (await ytGetFull(YT_ORIGIN + "/watch?v=" + id)).text;
       const owner = matchFirst(t, /"videoDetails"\s*:\s*\{[^}]*?"channelId"\s*:\s*"(UC[\w-]{22})"/) || matchFirst(t, /"externalChannelId"\s*:\s*"(UC[\w-]{22})"/);
-      const live = /"isLiveNow"\s*:\s*true/.test(t);
+      const live = /"isLiveNow"\s*:\s*true|"isLive"\s*:\s*true/.test(t) || (/"isLiveContent"\s*:\s*true/.test(t) && !/"endTimestamp"|"isUpcoming"\s*:\s*true|"isPostLiveDvr"\s*:\s*true/.test(t));
       const views = parseInt(matchFirst(t, /"videoDetails"[\s\S]{0,4000}?"viewCount"\s*:\s*"(\d+)"/) || "0", 10) || 0;
       return { id, owner, live, views };
     } catch (e) { return { id, error: true }; }
   }));
-  d.checked = res.map(function (r) { return { id: r.id, owner: r.owner ? r.owner.slice(0, 8) : null, live: !!r.live }; });
+  d.checked = res.map(function (r) { return { id: r.id, owner: r.owner ? r.owner.slice(0, 8) : null, live: !!r.live, err: r.error || undefined }; });
   const good = res.filter(function (r) { return r.live && (!r.owner || r.owner === channelId); }).sort(function (a, b) { return b.views - a.views; });
   return good.length ? { videoId: good[0].id, channelId } : null;
 }
