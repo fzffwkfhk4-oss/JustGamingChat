@@ -72,6 +72,7 @@
   #preview .row { animation: none; }
   .row.evt { padding: calc(4px * var(--sz, 1)) calc(8px * var(--sz, 1)); border-left: calc(4px * var(--sz, 1)) solid var(--ec, #9147ff); border-radius: calc(4px * var(--sz, 1)); background: linear-gradient(90deg, rgba(145,71,255,.30), rgba(145,71,255,0)); }
   .row.evt-raid { --ec: #ff8a00; background: linear-gradient(90deg, rgba(255,138,0,.30), rgba(255,138,0,0)); }
+  .row.evt-super { --ec: #f5b800; background: linear-gradient(90deg, rgba(245,184,0,.35), rgba(245,184,0,0)); }
   .row.evt-gift { --ec: #ff4fa3; background: linear-gradient(90deg, rgba(255,79,163,.30), rgba(255,79,163,0)); }
   .row.evt .etext { color: #fff; }
   .row.evt .emsg { color: #ddd; font-weight: 600; }
@@ -166,7 +167,8 @@
   <div class="pf"><span class="ptag">7TV</span><span class="pcolon">:</span><input id="in-emotes" aria-label="Twitch names whose 7TV emotes to use for YouTube, Kick and TikTok" title="7TV emotes for YouTube, Kick and TikTok chat: type a Twitch channel name whose 7TV emote set to use" placeholder="7TV emotes from a Twitch name (optional)" autocomplete="off" spellcheck="false"></div>
   <label for="in-size">Message size in % (100 = normal; scales text, names, logos, badges and emotes)</label>
   <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show Twitch subs, gifted subs and raids</label>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px" title="On: each message waits until its name colour, badges and emotes are loaded, then appears complete (adds up to 1.5 s). Off: messages appear instantly and the extras pop in when they arrive."><input id="in-fix" type="checkbox" checked style="width:auto;margin:0"> Loading Fix (load each message fully before showing it)</label>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show subs, gifted subs, raids and YouTube Super Chats / memberships</label>
   <label for="in-fade" style="margin-top:16px">Fade messages out after (seconds, 0 = never)</label>
   <input id="in-fade" type="number" min="0" max="600" step="5" value="0" autocomplete="off">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-logos" type="checkbox" checked style="width:auto;margin:0"> Show platform logos next to names</label>
@@ -593,6 +595,7 @@ function connectYouTubeServer(target, h) {
     var m; try { m = JSON.parse(e.data); } catch (x) { return; }
     m.color = ytColor(m.channelId || m.username);
     m.userId = m.channelId || "";
+    if (m.notice && h.events === false) return;       // events=0 also hides Super Chats and memberships
     h.onMessage(m);
   });
   es.onerror = function () { if (!stopped) h.onStatus({ platform: "youtube", state: "error", detail: "lost the local server, retrying" }); };  // EventSource retries by itself
@@ -1089,10 +1092,15 @@ function renderNotice(m) {
   row.setAttribute("data-ts", String(m.timestamp));
   var logo = el("span", "rlogo"); logo.style.display = "inline-flex"; logo.innerHTML = LOGOS[m.platform];
   row.appendChild(logo);
+  if (m.ec && /^#[0-9a-f]{6}$/i.test(m.ec)) {      // Super Chat colour from YouTube
+    var n = parseInt(m.ec.slice(1), 16);
+    row.style.setProperty("--ec", m.ec);
+    row.style.background = "linear-gradient(90deg, rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + ",.45), rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + ",0))";
+  }
   row.appendChild(el("span", "etext", m.sysText));
   if (m.parts && m.parts.length) {
     var t = el("span", "text emsg");
-    applyEmotes(m.parts, m.roomId || "ch:" + m.channel).forEach(function (p) {
+    applyEmotes(m.parts, m.platform === "youtube" ? "yt:" + (m.channel || "") : m.platform === "tiktok" ? "tt:" + (m.channel || "") : (m.roomId || "ch:" + m.channel)).forEach(function (p) {
       if (p.type === "emote") { var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name; t.appendChild(img); }
       else t.appendChild(document.createTextNode(p.value));
     });
@@ -1451,6 +1459,7 @@ function startChat(opts) {
   // One handler set per YouTube stream, so each shows its own status line and its own 7TV emotes.
   function ytHandlers(label) {
     return {
+      events: h.events,
       onMessage: function (m) { m.channel = label; h.onMessage(m); },
       onStatus: function (st) { st.channel = label; if (!st.detail) st.detail = label; h.onStatus(st); },
       onChannel: function (cid) { h.onChannel(cid, label); }
@@ -1529,9 +1538,9 @@ function boot() {
     if (ow > 0) { p.set("outline", Math.min(8, ow)); if (inOc.value.toLowerCase() !== "#000000") p.set("olcolor", inOc.value.slice(1).toLowerCase()); }
     return p;
   }
-  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inFd = document.getElementById("in-fade");
+  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inFx = document.getElementById("in-fix"), inFd = document.getElementById("in-fade");
   inLg.addEventListener("change", function () { pv.classList.toggle("no-logos", !inLg.checked); build(); });
-  inEv.addEventListener("change", build); inFd.addEventListener("input", build);
+  inEv.addEventListener("change", build); inFx.addEventListener("change", build); inFd.addEventListener("input", build);
   var pvBuilt = false;
   function preview() {
     var look = parseLook(lookQuery());
@@ -1603,6 +1612,7 @@ function boot() {
     if (sz !== 100) p.set("size", sz);
     if (!inLg.checked) p.set("logos", "0");
     if (!inEv.checked) p.set("events", "0");
+    if (!inFx.checked) p.set("hold", "0");
     var fd = Math.max(0, Math.min(600, parseInt(inFd.value, 10) || 0)); if (fd) p.set("fade", fd);
     lookQuery().forEach(function (v, k) { p.set(k, v); });
     var tk = new URLSearchParams(location.search).get("token"); if (tk) p.set("token", tk);

@@ -295,22 +295,48 @@ function ytBadges(list) {
   });
   return out;
 }
+function ytPlain(t) {            // {simpleText} or {runs:[...]} -> plain string
+  if (!t) return "";
+  if (typeof t.simpleText === "string") return t.simpleText;
+  return (t.runs || []).map((r) => r.text || (r.emoji && (r.emoji.emojiId || "")) || "").join("");
+}
+function ytArgb(n) { return typeof n === "number" ? "#" + (n & 0xffffff).toString(16).padStart(6, "0") : ""; }
 function ytAction(a) {
   const item = a && a.addChatItemAction && a.addChatItemAction.item;
   if (!item) return null;
-  const r = item.liveChatTextMessageRenderer || item.liveChatPaidMessageRenderer;
+  const base = (r, extra) => Object.assign({
+    id: "youtube-" + r.id, platform: "youtube",
+    username: ytPlain(r.authorName) || "?", channelId: r.authorExternalChannelId || "",
+    badges: ytBadges(r.authorBadges), parts: [],
+    timestamp: Math.round(Number(r.timestampUsec) / 1000) || Date.now()
+  }, extra);
+  // Super Chat: money with an optional message
+  let r = item.liveChatPaidMessageRenderer;
+  if (r && r.id) {
+    const amount = ytPlain(r.purchaseAmountText);
+    return base(r, { notice: "super", ec: ytArgb(r.bodyBackgroundColor), sysText: (ytPlain(r.authorName) || "?") + " sent " + amount, parts: ytText(r.message && r.message.runs) });
+  }
+  // Super Sticker
+  r = item.liveChatPaidStickerRenderer;
+  if (r && r.id) return base(r, { notice: "super", ec: ytArgb(r.backgroundColor), sysText: (ytPlain(r.authorName) || "?") + " sent a Super Sticker " + ytPlain(r.purchaseAmountText) });
+  // New member / membership milestone
+  r = item.liveChatMembershipItemRenderer;
+  if (r && r.id) {
+    const who = ytPlain(r.authorName) || "?", sub = ytPlain(r.headerSubtext), pri = ytPlain(r.headerPrimaryText);
+    return base(r, { notice: "sub", sysText: pri ? who + ": " + pri : who + ": " + (sub || "became a member"), parts: ytText(r.message && r.message.runs) });
+  }
+  // Gifted memberships: one announcement for the whole gift
+  r = item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer;
+  if (r && r.id) {
+    const h = r.header && r.header.liveChatSponsorshipsHeaderRenderer;
+    const text = h && ytPlain(h.primaryText);
+    return base(Object.assign({}, r, { authorName: h && h.authorName, authorBadges: h && h.authorBadges }), { notice: "gift", sysText: text ? ytPlain(h.authorName) + " " + text : (ytPlain(h && h.authorName) || "Someone") + " gifted memberships" });
+  }
+  r = item.liveChatTextMessageRenderer;
   if (!r || !r.id) return null;
   const parts = ytText(r.message && r.message.runs);
   if (!parts.length) return null;
-  return {
-    id: "youtube-" + r.id,
-    platform: "youtube",
-    username: (r.authorName && (r.authorName.simpleText || "")) || "?",
-    channelId: r.authorExternalChannelId || "",
-    badges: ytBadges(r.authorBadges),
-    parts,
-    timestamp: Math.round(Number(r.timestampUsec) / 1000) || Date.now()
-  };
+  return base(r, { parts });
 }
 
 const ytResolveCache = new Map();   // input -> { r, t }: a reload or a second viewer skips the slow lookup

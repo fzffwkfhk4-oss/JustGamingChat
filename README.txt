@@ -109,3 +109,13 @@ Twitch subs, resubs, gifted subs (a mass gift shows as one line) and raids appea
   events=0   turns them off
   fade=30    each message fades away 30 seconds after it appears (0 or missing = never)
 Both are in the menu too.
+
+YouTube Super Chats and memberships
+-----------------------------------
+Super Chats, Super Stickers, new members and gifted memberships show as highlighted rows (events=0 hides them too).
+
+Loading Fix
+-----------
+Menu checkbox "Loading Fix" (on by default): each message waits until its name colour, badges and emotes are loaded
+and then appears complete (up to 1.5 s). Off adds  hold=0  to the link: messages appear instantly and the extras
+pop in when they arrive. You can also set  hold=MILLISECONDS  yourself (0 to 5000).
