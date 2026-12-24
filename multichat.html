@@ -185,6 +185,11 @@
     <div><label for="in-olw" style="margin:0 0 4px">Width (px, 0 = none)</label><input id="in-olw" type="number" min="0" max="8" step="0.5" value="0"></div>
     <div><label for="in-olcolor" style="margin:0 0 4px">Color</label><input id="in-olcolor" type="color" value="#000000"></div>
   </div>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-bgon" type="checkbox" style="width:auto;margin:0"> Chat background colour (off = transparent, best for OBS)</label>
+  <div class="row2" id="bgrow" style="display:none">
+    <div><label for="in-bgcolor" style="margin:0 0 4px">Colour</label><input id="in-bgcolor" type="color" value="#18181b"></div>
+    <div><label for="in-bgo" style="margin:0 0 4px">Opacity (%)</label><input id="in-bgo" type="number" min="0" max="100" step="5" value="100"></div>
+  </div>
   <label for="in-pvbg">Preview background (preview only, not saved)</label>
   <select id="in-pvbg"><option value="#18181b">Dark</option><option value="#ffffff">White</option><option value="game">Busy (game-like)</option><option value="#2d6a3a">Green</option></select>
   <div id="preview"></div>
@@ -1158,7 +1163,11 @@ function startChat(opts) {
   document.body.style.setProperty("--sz", String(opts.size));
   applyLook(document.body, opts.look, opts.size);
   document.body.classList.toggle("no-logos", !opts.logos);
-  if (opts.bg) document.body.style.background = opts.bg;
+  if (opts.bg) {
+    var bgc = opts.bg;
+    if (opts.bgo < 100 && /^#[0-9a-f]{6}$/i.test(bgc)) { var bn = parseInt(bgc.slice(1), 16); bgc = "rgba(" + (bn >> 16) + "," + ((bn >> 8) & 255) + "," + (bn & 255) + "," + (opts.bgo / 100) + ")"; }
+    document.body.style.background = bgc;
+  }
   PAINTS_ON = opts.paints;
   ytMemberBadge = opts.ytbadge;
   var scroll = document.getElementById("scroll");
@@ -1512,7 +1521,13 @@ function boot() {
     logos: q.get("logos") !== "0",
     events: q.get("events") !== "0",
     fade: Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)),
-    bg: /^(dark|black|white|#[0-9a-f]{3,8})$/i.test(q.get("bg") || "") ? ({ dark: "#18181b", black: "#000", white: "#fff" }[(q.get("bg") || "").toLowerCase()] || q.get("bg")) : "",
+    bg: (function () {
+      var v = String(q.get("bg") || "").toLowerCase();
+      if (/^[0-9a-f]{6}$/.test(v) || /^[0-9a-f]{3}$/.test(v)) v = "#" + v;
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(v)) { if (v.length === 4) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; return v; }
+      return { dark: "#18181b", black: "#000000", white: "#ffffff" }[v] || "";
+    })(),
+    bgo: Math.min(100, Math.max(0, isNaN(parseInt(q.get("bgo"), 10)) ? 100 : parseInt(q.get("bgo"), 10))),
     hold: q.has("hold") ? Math.min(5000, Math.max(0, parseInt(q.get("hold"), 10) || 0)) : 1500,
     pace: q.has("pace") ? Math.min(1000, Math.max(0, parseInt(q.get("pace"), 10) || 0)) : 100,
     loader: q.get("loader") !== "0",
@@ -1538,9 +1553,11 @@ function boot() {
     if (ow > 0) { p.set("outline", Math.min(8, ow)); if (inOc.value.toLowerCase() !== "#000000") p.set("olcolor", inOc.value.slice(1).toLowerCase()); }
     return p;
   }
-  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inFx = document.getElementById("in-fix"), inFd = document.getElementById("in-fade");
+  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inFx = document.getElementById("in-fix"), inBg = document.getElementById("in-bgon"), inBc = document.getElementById("in-bgcolor"), inBo = document.getElementById("in-bgo"), inFd = document.getElementById("in-fade");
   inLg.addEventListener("change", function () { pv.classList.toggle("no-logos", !inLg.checked); build(); });
-  inEv.addEventListener("change", build); inFx.addEventListener("change", build); inFd.addEventListener("input", build);
+  inEv.addEventListener("change", build); inFx.addEventListener("change", build);
+  inBg.addEventListener("change", function () { document.getElementById("bgrow").style.display = inBg.checked ? "" : "none"; build(); });
+  inBc.addEventListener("input", build); inBo.addEventListener("input", build); inFd.addEventListener("input", build);
   var pvBuilt = false;
   function preview() {
     var look = parseLook(lookQuery());
@@ -1613,6 +1630,7 @@ function boot() {
     if (!inLg.checked) p.set("logos", "0");
     if (!inEv.checked) p.set("events", "0");
     if (!inFx.checked) p.set("hold", "0");
+    if (inBg.checked) { p.set("bg", inBc.value.slice(1).toLowerCase()); var bo = Math.max(0, Math.min(100, parseInt(inBo.value, 10))); if (bo < 100) p.set("bgo", isNaN(bo) ? 100 : bo); }
     var fd = Math.max(0, Math.min(600, parseInt(inFd.value, 10) || 0)); if (fd) p.set("fade", fd);
     lookQuery().forEach(function (v, k) { p.set(k, v); });
     var tk = new URLSearchParams(location.search).get("token"); if (tk) p.set("token", tk);

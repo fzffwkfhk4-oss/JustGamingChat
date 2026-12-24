@@ -119,3 +119,8 @@ Loading Fix
 Menu checkbox "Loading Fix" (on by default): each message waits until its name colour, badges and emotes are loaded
 and then appears complete (up to 1.5 s). Off adds  hold=0  to the link: messages appear instantly and the extras
 pop in when they arrive. You can also set  hold=MILLISECONDS  yourself (0 to 5000).
+
+Chat background colour
+----------------------
+Menu: tick "Chat background colour", pick a colour and an opacity. Link options: bg=204080 (hex without #, or dark/black/white)
+and bgo=60 (opacity 0-100, default 100). Without bg the background stays transparent (right for OBS).
