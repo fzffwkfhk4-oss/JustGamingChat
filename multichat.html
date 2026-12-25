@@ -36,8 +36,8 @@
   body.setup { background: radial-gradient(900px 600px at 12% 8%, rgba(124,92,255,.38), transparent 60%), radial-gradient(800px 600px at 92% 18%, rgba(0,200,170,.22), transparent 60%), radial-gradient(900px 700px at 50% 110%, rgba(255,80,160,.22), transparent 60%), #0d0d14; background-attachment: fixed; min-height: 100%; }
   #chat { display: none; flex-direction: column; height: 100vh; }
   body.live #chat { display: flex; }
-  #setup { display: none; max-width: 520px; margin: 28px auto; padding: 28px 24px 20px; background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-  @media (max-width: 560px) { #setup { margin: 0; border-radius: 0; border-left: 0; border-right: 0; } }
+  #setup { display: none; max-width: 860px; margin: 28px auto; padding: 28px 24px 20px; background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  @media (max-width: 880px) { #setup { margin: 0; border-radius: 0; border-left: 0; border-right: 0; } }
   #dl { margin-top: 24px; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.04); }
   #dl h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
   #dl .dlnote { margin: 6px 0; font-size: 13px; opacity: .8; }
@@ -75,6 +75,11 @@
   #setup .row2 > div { flex: 1; min-width: 0; }
   #setup select, #setup input[type=color] { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #1f1f28; color: #eee; font-size: 15px; height: 40px; }
   #setup select { padding: 10px; }
+  #custom { margin-top: 14px; border: 1px solid #3a3a48; border-radius: 10px; padding: 0 14px; background: rgba(255,255,255,.03); }
+  #custom > summary { cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 15px; color: #cfc6ff; }
+  #custom[open] { padding-bottom: 14px; }
+  #custom[open] { padding-bottom: 14px; }
+  #custom[open] > summary { border-bottom: 1px solid #3a3a48; margin-bottom: 4px; }
   #preview { margin-top: 14px; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; min-height: 110px; overflow: hidden; }
   #preview .row { animation: none; }
   .row.evt { padding: calc(4px * var(--sz, 1)) calc(8px * var(--sz, 1)); border-left: calc(4px * var(--sz, 1)) solid var(--ec, #9147ff); border-radius: calc(4px * var(--sz, 1)); background: linear-gradient(90deg, rgba(145,71,255,.30), rgba(145,71,255,0)); }
@@ -126,7 +131,8 @@
   /* split: names and badges end at the middle line, messages start there (like Streamlabs chat) */
   :is(body, #preview)[data-align="center"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(3px * var(--sz, 1)); }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .logo { width: calc(15px * var(--sz, 1)); height: calc(15px * var(--sz, 1)); margin-top: calc(.28em); }
-  :is(body, #preview)[data-align="center"] .row:not(.evt) .badge-img { width: .95em; height: .95em; margin-top: .25em; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .badge-img { display: none; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .name { max-width: calc(var(--split, 50%) - 30px * var(--sz, 1)); }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .text { margin-left: calc(6px * var(--sz, 1)); }
   :is(body, #preview)[data-align="center"] .row:not(.evt) > :first-child { margin-left: auto; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .colon { display: none; }
@@ -200,6 +206,10 @@
   <div class="pf"><span class="plogo" data-p="tiktok"></span><span class="pcolon">:</span><input id="in-tiktok" aria-label="TikTok usernames" placeholder="e.g. @charlidamelio" autocomplete="off"></div>
   <div class="pf"><span class="plogo" data-p="youtube"></span><span class="pcolon">:</span><input id="in-yt" aria-label="YouTube channels or live links" placeholder="e.g. @ludwig or https://www.youtube.com/watch?v=..." autocomplete="off"></div>
   <div class="pf"><span class="ptag">7TV</span><span class="pcolon">:</span><input id="in-emotes" aria-label="Twitch names whose 7TV emotes to use for YouTube, Kick and TikTok" title="7TV emotes for YouTube, Kick and TikTok chat: type a Twitch channel name whose 7TV emote set to use" placeholder="7TV emotes from a Twitch name (optional)" autocomplete="off" spellcheck="false"></div>
+  <div class="err" id="err"></div>
+  <button id="copy">Copy link</button>
+  <div class="url" id="url"></div>
+  <details id="custom"><summary>Customize the look (size, font, colours, animation, extras)</summary>
   <label for="in-size">Message size in % (100 = normal; scales text, names, logos, badges and emotes)</label>
   <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px" title="On: each message waits until its name colour, badges and emotes are loaded, then appears complete (adds up to 1.5 s). Off: messages appear instantly and the extras pop in when they arrive."><input id="in-fix" type="checkbox" checked style="width:auto;margin:0"> Loading Fix (load each message fully before showing it)</label>
@@ -252,9 +262,7 @@
     <option value="chatis">ChatIS original (smooth)</option>
     <option value="none">Off</option>
   </select>
-  <div class="err" id="err"></div>
-  <button id="copy">Copy link</button>
-  <div class="url" id="url"></div>
+  </details>
   <div id="dl" style="display:none">
     <h2>Download the app</h2>
     <p class="dlnote">Run it on your own computer. Kick and TikTok usually work better this way than on the website.</p>
