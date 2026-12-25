@@ -134,7 +134,7 @@
   :is(body, #preview)[data-align="center"] .row:not(.evt) .badge-img { display: none; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .name { max-width: calc(var(--split, 50%) - 30px * var(--sz, 1)); }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .text { margin-left: calc(6px * var(--sz, 1)); }
-  :is(body, #preview)[data-align="center"] .row:not(.evt) > :first-child { margin-left: auto; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt)::before { content: ""; flex: 1 1 0; min-width: 0; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .colon { display: none; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 0 1 auto; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .text { flex: 0 0 calc(100% - var(--split, 50%)); max-width: calc(100% - var(--split, 50%)); }
