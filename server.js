@@ -648,6 +648,93 @@ function downloadZip(pathname) {
   return (zipCache[pathname] = makeZip(files));
 }
 
+
+// ------------------------------------------------------------------ About / Privacy / Terms pages
+const SITE_UPDATED = "December 24, 2026";
+const SITE_CONTACT = "https://www.youtube.com/@Justgamingnow12";
+const SITE_PAGES = {
+  "/about": ["About JustGamingChat", "Free multi chat box for streamers: Twitch, YouTube, Kick and TikTok chat in one OBS overlay.", `
+<p>JustGamingChat is a free chat box for streamers. It puts your Twitch, YouTube, Kick and TikTok live chat in one list that you add to OBS, Streamlabs or any other streaming program as a browser source. You type your channel names, copy the link and paste it in. There is nothing to install and no account to make.</p>
+<h2>What it does</h2>
+<ul>
+<li>Shows Twitch, YouTube, Kick and TikTok chat together, with the platform logo next to each name.</li>
+<li>Shows 7TV emotes and name paints, platform badges, and the colors chatters chose.</li>
+<li>Shows Twitch subs, gifted subs and raids, and YouTube Super Chats and memberships.</li>
+<li>Lets you change the size, font, colors, background, animations, alignment and more, and remembers your choices.</li>
+<li>Removes messages a moderator deletes, with a short animation.</li>
+<li>Also available as a Windows and Mac download that runs on your own computer.</li>
+</ul>
+<h2>Who made it</h2>
+<p>JustGamingChat was made by <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">JustGamingNow12</a>. It is a hobby project and it is still growing, so some things can break. If something does, tell the maker through the channel link.</p>
+<h2>Thanks to</h2>
+<p>7TV for emotes and name paints, ivr.fi for Twitch badge data, and the open-source tiktok-live-connector library for TikTok chat. This site is not affiliated with or endorsed by Twitch, YouTube, Google, Kick, TikTok or 7TV. All names and logos belong to their owners.</p>
+<h2>More</h2>
+<p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/">Back to the chat box</a></p>`],
+  "/privacy": ["Privacy Policy", "How JustGamingChat handles your information.", `
+<p>Last updated: ${SITE_UPDATED}</p>
+<p>JustGamingChat ("the site") is a free tool that shows live chat from Twitch, YouTube, Kick and TikTok. This page explains what information is involved. We keep it short and plain.</p>
+<h2>What we do not do</h2>
+<ul>
+<li>There are no accounts, no logins and no passwords.</li>
+<li>We do not use advertising, tracking or analytics tools, and we do not sell information.</li>
+<li>We do not store chat messages. Chat passes through to your screen, and the server only holds the last few messages in memory for a moment so a page reload can pick up where it left off.</li>
+</ul>
+<h2>What the site receives</h2>
+<ul>
+<li><b>Channel names and settings.</b> The names you type (for example a Twitch or YouTube channel) are used to connect to that chat. They are part of the link you copy, so anyone who has your link can see them.</li>
+<li><b>Your IP address.</b> The server uses it to limit how many chats one visitor can open so the free service is not overloaded. It is kept only in the server's memory while you are connected and is not saved in a database.</li>
+<li><b>Lookups.</b> The server remembers channel IDs it has looked up (for example Kick channels) to speed things up.</li>
+<li><b>Server logs.</b> Our web host (Render) may keep ordinary server logs, such as IP addresses and requested pages, under its own policy.</li>
+</ul>
+<h2>What is saved in your browser</h2>
+<p>The site saves your menu choices and some downloaded lists (emote, badge and name-paint data) in your browser's local storage so it loads faster next time. You can clear this at any time with "Reset all saved settings" in the menu or by clearing your browser's site data. The site does not set cookies of its own.</p>
+<h2>Other services your chat uses</h2>
+<p>To show chat, your browser or our server connects to other services: Twitch, YouTube, Kick, TikTok, 7TV (7tv.io), ivr.fi, and Google Fonts if you pick one of the Google fonts. Twitch and Kick chat connects straight from your browser, so those services see your IP address as with any website. YouTube and TikTok chat is read by our server and passed on to you. Each of those services has its own privacy policy, and we do not control them.</p>
+<h2>Children</h2>
+<p>The site is not meant for children under 13 and does not ask for personal information.</p>
+<h2>Changes and contact</h2>
+<p>We may update this page, and the date above will change when we do. Questions: contact JustGamingNow12 through <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">his YouTube channel</a>.</p>
+<p><a href="/about">About</a> · <a href="/terms">Terms of Service</a> · <a href="/">Back to the chat box</a></p>`],
+  "/terms": ["Terms of Service", "The rules for using JustGamingChat.", `
+<p>Last updated: ${SITE_UPDATED}</p>
+<p>By using JustGamingChat ("the site") you agree to these terms. If you do not agree, please do not use the site.</p>
+<h2>The service</h2>
+<p>The site is a free tool that shows live chat from Twitch, YouTube, Kick and TikTok in one overlay. It is provided "as is" and "as available", with no promise that it will always work, be free of errors, or be available. Features can change or stop at any time. It depends on other services (Twitch, YouTube, Kick, TikTok, 7TV and others) that can change or block access without warning.</p>
+<h2>Your use</h2>
+<ul>
+<li>Follow the terms and rules of the platforms whose chat you show.</li>
+<li>Do not overload, attack, scrape or try to get around the limits of the site.</li>
+<li>Do not use the site for anything unlawful, or to harass, harm or spy on people.</li>
+<li>You are responsible for the channels you connect and for what you show on your stream.</li>
+</ul>
+<h2>Chat content</h2>
+<p>Chat messages, names, emotes and badges belong to the people and services that created them. The site only displays them. We do not review or control chat content.</p>
+<h2>No affiliation</h2>
+<p>The site is not affiliated with or endorsed by Twitch, YouTube, Google, Kick, TikTok or 7TV. Their names and logos belong to their owners.</p>
+<h2>Limit of liability</h2>
+<p>To the fullest extent the law allows, the maker of the site is not liable for any loss or damage that comes from using it or from it not working, including problems on your stream. Using the site is at your own risk.</p>
+<h2>Software downloads</h2>
+<p>The Windows and Mac downloads are beta software. They run on your own computer, and you use them at your own risk.</p>
+<h2>Changes and contact</h2>
+<p>We may change these terms, and the date above will change when we do. Using the site after a change means you accept the new terms. Questions: contact JustGamingNow12 through <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">his YouTube channel</a>.</p>
+<p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/">Back to the chat box</a></p>`]
+};
+const SITE_PAGE_CACHE = {};
+function sitePage(pathname, origin) {
+  const key = pathname + "|" + origin;
+  if (SITE_PAGE_CACHE[key]) return SITE_PAGE_CACHE[key];
+  const p = SITE_PAGES[pathname], title = p[0] + " | JustGamingChat";
+  const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    "<title>" + title + '</title><meta name="description" content="' + p[1] + '"><link rel="canonical" href="' + origin + pathname + '">' +
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#0d0d14">' +
+    "<style>body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1a55,#0d0d14 60%);color:#e8e8ee;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
+    "main{max-width:720px;margin:0 auto;padding:36px 20px 60px}h1{font-size:30px;margin:6px 0 14px}h2{font-size:19px;margin:28px 0 6px;color:#fff}" +
+    "a{color:#a592ff}ul{padding-left:22px}li{margin:4px 0}header a.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:#fff;text-decoration:none;font-size:18px}" +
+    "header img{width:34px;height:34px}footer{margin-top:40px;font-size:13px;opacity:.65}</style></head><body><main>" +
+    '<header><a class="brand" href="/"><img src="/favicon.svg" alt="">JustGamingChat</a></header><h1>' + p[0] + "</h1>" + p[2] +
+    '<footer>Made by <a href="' + SITE_CONTACT + '" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></footer></main></body></html>';
+  return (SITE_PAGE_CACHE[key] = Buffer.from(html));
+}
 // ------------------------------------------------------------------ HTTP
 const PAGE = path.join(__dirname, "multichat.html");
 let pageCache = {};
@@ -697,7 +784,9 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return json(404, { error: "download not available" }); }
     }
     if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
-    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url></urlset>\n'); }
+    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url>' + Object.keys(SITE_PAGES).map(function (k) { return '<url><loc>' + originOf(req) + k + '</loc></url>'; }).join('') + '</urlset>\n'); }
+    const sp = u.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+    if (SITE_PAGES[sp] && u.pathname !== "/") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" }); return res.end(sitePage(sp, originOf(req))); }
     if (/^\/google[0-9a-f]{16}\.html$/.test(u.pathname)) {       // Google Search Console ownership file
       try { const b = fs.readFileSync(path.join(__dirname, u.pathname.slice(1))); res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" }); return res.end(b); } catch (e) { /* not there: fall through to 404 */ }
     }

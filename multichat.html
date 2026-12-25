@@ -122,15 +122,13 @@
   body[data-dir="top"] #scroll { overflow: hidden; justify-content: flex-start; }
   body[data-dir="top"] #list { margin-top: 0; display: flex; flex-direction: column-reverse; }
   :is(body, #preview)[data-align="right"] .row { justify-content: flex-end; text-align: right; }
-  :is(body, #preview)[data-align="center"] .row { justify-content: center; text-align: center; }
-  :is(body, #preview):is([data-align="right"], [data-align="center"]) .row .text { flex: 0 1 auto; }
+  :is(body, #preview)[data-align="right"] .row .text { flex: 0 1 auto; }
   /* split: names and badges end at the middle line, messages start there (like Streamlabs chat) */
-  :is(body, #preview)[data-align="split"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(8px * var(--sz, 1)); }
-  :is(body, #preview)[data-align="split"] .row:not(.evt) > :first-child { margin-left: auto; }
-  :is(body, #preview)[data-align="split"] .row:not(.evt) .colon { display: none; }
-  :is(body, #preview)[data-align="split"] .row:not(.evt) .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 0 1 auto; }
-  :is(body, #preview)[data-align="split"] .row:not(.evt) .text { flex: 0 0 calc(100% - var(--split, 50%)); max-width: calc(100% - var(--split, 50%)); }
-  :is(body, #preview)[data-align="split"] .row.evt { justify-content: center; text-align: center; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(8px * var(--sz, 1)); }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) > :first-child { margin-left: auto; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .colon { display: none; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 0 1 auto; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .text { flex: 0 0 calc(100% - var(--split, 50%)); max-width: calc(100% - var(--split, 50%)); }
   :is(body, #preview).tc .row .text { color: var(--tc); }
   #setup .link { background: none; border: 0; color: #a592ff; padding: 0; margin-top: 12px; font-size: 13px; text-decoration: underline; cursor: pointer; }
   #scroll::-webkit-scrollbar { display: none; }
@@ -147,7 +145,7 @@
   @keyframes chat-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes chat-pop { from { opacity: 0; transform: scale(.6); transform-origin: left center; } to { opacity: 1; transform: none; } }
   @keyframes chat-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  @keyframes chat-right { from { transform: translateX(100vw); } to { transform: none; } } /* starts at the far right edge */
+  @keyframes chat-right { from { opacity: 0; transform: translateX(100vw); } 35% { opacity: 1; } to { opacity: 1; transform: none; } } /* starts at the far right edge */
   @keyframes chat-bounce { 0% { opacity: 0; transform: translateY(30px); } 55% { opacity: 1; transform: translateY(-6px); } 100% { transform: none; } }
   body[data-anim="slide"]  .row { animation: chat-in .35s ease-out; }      /* default */
   body[data-anim="fade"]   .row { animation: chat-fade .4s ease-out; }
@@ -203,7 +201,7 @@
   <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px" title="On: each message waits until its name colour, badges and emotes are loaded, then appears complete (adds up to 1.5 s). Off: messages appear instantly and the extras pop in when they arrive."><input id="in-fix" type="checkbox" checked style="width:auto;margin:0"> Loading Fix (load each message fully before showing it)</label>
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-del" type="checkbox" checked style="width:auto;margin:0"> Remove messages a moderator deletes (with an animation)</label>
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show subs, gifted subs, raids and YouTube Super Chats / memberships</label>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show subs, gifted subs, raids and YouTube Super Chats / memberships (not with Center alignment)</label>
   <label for="in-fade" style="margin-top:16px">Fade messages out after (seconds, 0 = never)</label>
   <input id="in-fade" type="number" min="0" max="600" step="5" value="0" autocomplete="off">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-logos" type="checkbox" checked style="width:auto;margin:0"> Show platform logos next to names</label>
@@ -223,7 +221,7 @@
   <label>Text and layout</label>
   <div class="row2">
     <div><label for="in-font" style="margin:0 0 4px">Font</label><select id="in-font"></select></div>
-    <div><label for="in-align" style="margin:0 0 4px">Alignment</label><select id="in-align"><option value="left">Left (default)</option><option value="center">Center</option><option value="right">Right</option><option value="split">Split: names left, messages right</option></select></div>
+    <div><label for="in-align" style="margin:0 0 4px">Alignment</label><select id="in-align"><option value="left">Left (default)</option><option value="center">Center (names left, messages right)</option><option value="right">Right</option></select></div>
   </div>
   <div class="row2" style="margin-top:10px">
     <div><label for="in-dir" style="margin:0 0 4px">Newest message</label><select id="in-dir"><option value="bottom">At the bottom (default)</option><option value="top">At the top</option></select></div>
@@ -278,6 +276,7 @@
     <h3>Is it free?</h3>
     <p>Yes, it is free. There is also a Windows and Mac download if you would rather run it on your own computer.</p>
   </section>
+  <div class="credit"><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></div>
   <div class="credit">Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></div>
 </div>
 
@@ -1608,6 +1607,7 @@ function startChat(opts) {
       if (hit({ id: row.getAttribute("data-id"), pf: row.getAttribute("data-pf") || "", uid: row.getAttribute("data-uid") || "", un: row.getAttribute("data-un") || "", ch: row.getAttribute("data-ch") || "" })) killRow(row);
     });
   }
+  if (opts.align === "center") opts.events = false;      // subs, raids and Super Chats do not fit the two-column layout
   var h = { events: opts.events, onDelete: onDelete, onKick: function (chatroomId, userId) {
     return Promise.race([load7tvSet("https://7tv.io/v3/users/kick/" + encodeURIComponent(userId)).then(function (o) { emoteRooms["kick:" + chatroomId] = o; }), delay(2000)]);
   }, onMessage: onMessage, onStatus: onStatus, onChannel: function (channelId, label) {
@@ -1673,7 +1673,7 @@ function boot() {
     del: q.get("del") !== "0",
     dir: q.get("dir") === "top" ? "top" : "bottom",
     split: Math.min(80, Math.max(20, parseInt(q.get("split"), 10) || 50)),
-    align: /^(left|center|right|split)$/.test(q.get("align") || "") ? q.get("align") : "left",
+    align: /^(left|center|right|split)$/.test(q.get("align") || "") ? (q.get("align") === "split" ? "center" : q.get("align")) : "left",
     font: fontName(q.get("font")),
     tcolor: validHex(q.get("tcolor")) || "",
     fade: Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)),
