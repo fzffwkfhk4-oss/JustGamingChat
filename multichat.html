@@ -124,7 +124,10 @@
   :is(body, #preview)[data-align="right"] .row { justify-content: flex-end; text-align: right; }
   :is(body, #preview)[data-align="right"] .row .text { flex: 0 1 auto; }
   /* split: names and badges end at the middle line, messages start there (like Streamlabs chat) */
-  :is(body, #preview)[data-align="center"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(8px * var(--sz, 1)); }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(3px * var(--sz, 1)); }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .logo { width: calc(15px * var(--sz, 1)); height: calc(15px * var(--sz, 1)); margin-top: calc(.28em); }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .badge-img { width: .95em; height: .95em; margin-top: .25em; }
+  :is(body, #preview)[data-align="center"] .row:not(.evt) .text { margin-left: calc(6px * var(--sz, 1)); }
   :is(body, #preview)[data-align="center"] .row:not(.evt) > :first-child { margin-left: auto; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .colon { display: none; }
   :is(body, #preview)[data-align="center"] .row:not(.evt) .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 0 1 auto; }
