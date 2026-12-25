@@ -124,6 +124,13 @@
   :is(body, #preview)[data-align="right"] .row { justify-content: flex-end; text-align: right; }
   :is(body, #preview)[data-align="center"] .row { justify-content: center; text-align: center; }
   :is(body, #preview):is([data-align="right"], [data-align="center"]) .row .text { flex: 0 1 auto; }
+  /* split: names and badges end at the middle line, messages start there (like Streamlabs chat) */
+  :is(body, #preview)[data-align="split"] .row:not(.evt) { flex-wrap: nowrap; align-items: flex-start; gap: calc(8px * var(--sz, 1)); }
+  :is(body, #preview)[data-align="split"] .row:not(.evt) > :first-child { margin-left: auto; }
+  :is(body, #preview)[data-align="split"] .row:not(.evt) .colon { display: none; }
+  :is(body, #preview)[data-align="split"] .row:not(.evt) .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 0 1 auto; }
+  :is(body, #preview)[data-align="split"] .row:not(.evt) .text { flex: 0 0 calc(100% - var(--split, 50%)); max-width: calc(100% - var(--split, 50%)); }
+  :is(body, #preview)[data-align="split"] .row.evt { justify-content: center; text-align: center; }
   :is(body, #preview).tc .row .text { color: var(--tc); }
   #setup .link { background: none; border: 0; color: #a592ff; padding: 0; margin-top: 12px; font-size: 13px; text-decoration: underline; cursor: pointer; }
   #scroll::-webkit-scrollbar { display: none; }
@@ -216,7 +223,7 @@
   <label>Text and layout</label>
   <div class="row2">
     <div><label for="in-font" style="margin:0 0 4px">Font</label><select id="in-font"></select></div>
-    <div><label for="in-align" style="margin:0 0 4px">Alignment</label><select id="in-align"><option value="left">Left (default)</option><option value="center">Center</option><option value="right">Right</option></select></div>
+    <div><label for="in-align" style="margin:0 0 4px">Alignment</label><select id="in-align"><option value="left">Left (default)</option><option value="center">Center</option><option value="right">Right</option><option value="split">Split: names left, messages right</option></select></div>
   </div>
   <div class="row2" style="margin-top:10px">
     <div><label for="in-dir" style="margin:0 0 4px">Newest message</label><select id="in-dir"><option value="bottom">At the bottom (default)</option><option value="top">At the top</option></select></div>
@@ -1256,6 +1263,7 @@ function applyTextStyle(node, o) {   // font, alignment and message colour on th
   node.style.fontFamily = f && f[0] ? f[0] : "";
   loadFont(o.font);
   if (o.align !== "left") node.setAttribute("data-align", o.align); else node.removeAttribute("data-align");
+  node.style.setProperty("--split", (o.split || 50) + "%");
   if (o.tcolor) { node.style.setProperty("--tc", o.tcolor); node.classList.add("tc"); } else { node.style.removeProperty("--tc"); node.classList.remove("tc"); }
 }
 function startChat(opts) {
@@ -1664,7 +1672,8 @@ function boot() {
     events: q.get("events") !== "0",
     del: q.get("del") !== "0",
     dir: q.get("dir") === "top" ? "top" : "bottom",
-    align: /^(left|center|right)$/.test(q.get("align") || "") ? q.get("align") : "left",
+    split: Math.min(80, Math.max(20, parseInt(q.get("split"), 10) || 50)),
+    align: /^(left|center|right|split)$/.test(q.get("align") || "") ? q.get("align") : "left",
     font: fontName(q.get("font")),
     tcolor: validHex(q.get("tcolor")) || "",
     fade: Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)),

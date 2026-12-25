@@ -144,3 +144,9 @@ Moderator deletes
 When a moderator deletes a message, or times out / bans someone, or clears the chat (Twitch), the messages flash red,
 get struck through, then fall away and collapse. Works on Twitch, YouTube and Kick (TikTok does not send deletes).
 del=0 turns it off (deleted messages then stay). slide-from-right ("right" animation) is now faster (0.26 s).
+
+Split layout (Streamlabs style)
+-------------------------------
+align=split puts the logos, badges and names in a column that ends at the middle line and the messages in a column
+that starts there. split=35 moves the middle line (percent of the width taken by the names side, 20 to 80, default 50).
+Menu: Alignment -> "Split: names left, messages right". Subs, raids and Super Chats stay centred across the width.
