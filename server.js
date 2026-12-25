@@ -695,6 +695,29 @@ const SITE_PAGES = {
 <h2>Changes and contact</h2>
 <p>We may update this page, and the date above will change when we do. Questions: contact JustGamingNow12 through <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">his YouTube channel</a>.</p>
 <p><a href="/about">About</a> · <a href="/terms">Terms of Service</a> · <a href="/">Back to the chat box</a></p>`],
+  "/updates": ["Updates", "What's new in JustGamingChat: new features and fixes.", `
+<h1>Updates</h1>
+<p>What is new in JustGamingChat. Newest first. The site is in beta, so things change often.</p>
+<h2>December 24, 2026</h2>
+<ul>
+<li>New Center layout: names on the left, messages on the right, like Streamlabs. Logos and names are smaller and closer together.</li>
+<li>The "slide in from right" animation is faster and fades in.</li>
+<li>Subs, gifted subs, raids and Super Chats are hidden in Center layout because they looked wrong there.</li>
+<li>Added About, Privacy Policy, Terms of Service and this Updates page.</li>
+<li>The main page is shorter and wider. The look options are in a "Customize" section.</li>
+</ul>
+<h2>December 21 to 23, 2026</h2>
+<ul>
+<li>Deleted messages by moderators now play a removal animation (Twitch, YouTube and Kick).</li>
+<li>Better search results: page title, description and a sitemap.</li>
+<li>Font, text colour, newest-message-on-top, left and right alignment, chat background colour, and remembered settings.</li>
+<li>"Loading Fix" option and fade-out timer for old messages.</li>
+<li>Twitch subs, gifted subs and raids. YouTube Super Chats, Super Stickers and memberships.</li>
+<li>YouTube channel lookup is faster and more reliable, and finds the right live stream.</li>
+<li>7TV emotes for YouTube, Kick and TikTok chat.</li>
+<li>Windows and Mac desktop app (beta).</li>
+</ul>
+<p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/">Back to the chat box</a></p>`],
   "/terms": ["Terms of Service", "The rules for using JustGamingChat.", `
 <p>Last updated: ${SITE_UPDATED}</p>
 <p>By using JustGamingChat ("the site") you agree to these terms. If you do not agree, please do not use the site.</p>
