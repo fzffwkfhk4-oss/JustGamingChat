@@ -1,18 +1,52 @@
-MAKE THE .EXE / MAC APP (BETA, built by GitHub for free)
-=======================================================
-1. Upload this whole folder to your GitHub repository, including the hidden folder  .github  (it holds
-   workflows/build-apps.yml). If the web uploader hides it, use the "Add file -> Create new file" box,
-   type  .github/workflows/build-apps.yml  as the name, and paste the file's text.
-2. On GitHub open the "Actions" tab -> "Build apps" -> "Run workflow".
-3. Wait a few minutes. Open the finished run and download the files under "Artifacts":
-     JustGamingChat-Windows.exe        (Windows)
-     JustGamingChat-Mac-AppleSilicon   (M1/M2/M3/M4 Macs)
-     JustGamingChat-Mac-Intel          (older Intel Macs)
-4. Double-click it. A window opens, your browser goes to the setup page, closing the window stops everything.
+THE REAL DESKTOP APP (BETA): its own window, installer, desktop icon, no browser needed
+=======================================================================================
+Built on your own computer, no GitHub. You need Node.js once, only to make the app.
+
+WINDOWS
+ 1. Install Node.js (the LTS button) from https://nodejs.org and restart the computer if it asks.
+ 2. Unzip Multi-Chat-local.zip to a folder.
+ 3. Double-click  make-app.bat  and click Yes when Windows asks for permission (the builder needs it to unpack its tools).
+    It runs for 5 to 10 minutes the first time (it downloads the tools). If you ever see "Cannot create symbolic link",
+    it was not run as administrator: right-click make-app.bat -> Run as administrator, or turn on
+    Settings -> System -> For developers -> Developer Mode.
+ 4. When it says DONE, a folder opens (app\dist). Run  JustGamingChat Setup 1.0.0.exe  to install it
+    (Start menu + desktop icon), or use the portable .exe to run it without installing.
+ 5. Open JustGamingChat: its window shows the setup menu. Make your link, paste it into OBS as a browser source,
+    and keep the app open while you stream (closing it stops the chat).
+
+MAC
+ 1. Install Node.js, unzip the folder, double-click  make-app.command  (right-click -> Open the first time).
+ 2. When it says DONE, open the .dmg in app/dist and drag JustGamingChat to Applications.
+    (A Mac app has to be built on a Mac.)
+
+If the app closes by itself or shows an error, it saves the details in:  %APPDATA%\justgamingchat\startup.log  (paste that
+file's text to me). 
+
+The app only listens on this computer (127.0.0.1, port 3217). Your settings are remembered between runs.
+Windows may say "Windows protected your PC": More info -> Run anyway. Macs: right-click -> Open. Removing those
+warnings needs paid code-signing certificates. Not tested on real Windows/Mac machines yet: beta.
+
+----------------------------------------------------------------------------------------------------------
+
+SIMPLER OPTION: a single small .exe that opens your browser (BETA, no GitHub needed)
+====================================================================
+You need Node.js once, to make the app. After that, the app itself does NOT need Node.js and can be copied to
+other computers.
+
+WINDOWS
+ 1. Install Node.js (the LTS button) from https://nodejs.org  and restart the computer if it asks.
+ 2. Unzip Multi-Chat-local.zip (or the Website zip) to a folder.
+ 3. Double-click  build-exe.bat . A black window runs for a few minutes (it downloads the tools).
+ 4. When it says DONE, JustGamingChat.exe is in the same folder. Double-click it: a window opens, your browser
+    goes to the setup page, and closing the window stops everything.
+
+MAC
+ 1. Install Node.js (the LTS download) from https://nodejs.org
+ 2. Unzip the folder, then double-click  build-exe.command  (right-click -> Open the first time).
+ 3. When it says DONE, double-click JustGamingChat-Mac in the same folder (right-click -> Open the first time).
 
 Notes
-  * Nobody needs to install Node.js for these.
-  * Windows may show "Windows protected your PC": click More info -> Run anyway. Macs may say it can't be
-    verified: right-click -> Open (Mac files may also need:  chmod +x  in Terminal). Removing these warnings
-    needs paid code-signing certificates.
+  * Windows may show "Windows protected your PC": click More info -> Run anyway. Macs may say it can't be verified:
+    right-click -> Open. Removing these warnings needs paid code-signing certificates.
   * Not tested on real Windows/Mac machines yet, so call it beta.
+  * You can still use the GitHub builder instead (.github/workflows/build-apps.yml) if you ever want to.

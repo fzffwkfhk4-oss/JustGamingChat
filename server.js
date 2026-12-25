@@ -25,7 +25,7 @@ const YT_ORIGIN = process.env.YT_ORIGIN || "https://www.youtube.com";
 const YT_POLL_MS = Math.max(300, Number(process.env.YT_POLL_MS) || 1000);   // how often to ask YouTube for new chat
 const KICK_ORIGIN = process.env.KICK_ORIGIN || "https://kick.com";
 const PACKAGED = !!process.pkg;                                          // running as the single-file app (.exe / Mac app)
-const DATA_DIR = PACKAGED ? path.join(require("os").homedir(), ".justgamingchat") : __dirname;   // the app's own folder is read-only
+const DATA_DIR = process.env.JGC_DATA || (PACKAGED ? path.join(require("os").homedir(), ".justgamingchat") : __dirname);   // JGC_DATA: set by the desktop app   // the app's own folder is read-only
 const CACHE_FILE = path.join(DATA_DIR, "kick-cache.json");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
@@ -301,6 +301,14 @@ function ytPlain(t) {            // {simpleText} or {runs:[...]} -> plain string
   return (t.runs || []).map((r) => r.text || (r.emoji && (r.emoji.emojiId || "")) || "").join("");
 }
 function ytArgb(n) { return typeof n === "number" ? "#" + (n & 0xffffff).toString(16).padStart(6, "0") : ""; }
+function ytDeletion(a) {
+  if (!a) return null;
+  const one = a.removeChatItemAction || a.markChatItemAsDeletedAction;
+  if (one && one.targetItemId) return { ids: ["youtube-" + one.targetItemId] };
+  const by = a.removeChatItemByAuthorAction || a.markChatItemsByAuthorAsDeletedAction;
+  if (by && by.externalChannelId) return { platform: "youtube", user: { id: by.externalChannelId } };
+  return null;
+}
 function ytAction(a) {
   const item = a && a.addChatItemAction && a.addChatItemAction.item;
   if (!item) return null;
@@ -341,17 +349,47 @@ function ytAction(a) {
 
 const ytResolveCache = new Map();   // input -> { r, t }: a reload or a second viewer skips the slow lookup
 // One SSE connection from the page = one polling loop. Stops when the page disconnects.
+// One polling loop per YouTube stream, shared by everybody watching it (a website with 20 viewers of the same
+// streamer asks YouTube once a second, not 20 times). A newcomer gets the current status and the last few messages.
+const ytRooms = new Map();
 function ytStream(req, res, input) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
   if (req.socket) req.socket.setNoDelay(true);        // send each message the moment it arrives
-  let closed = false, timer = null;
-  const send = (event, data) => { if (!closed) res.write("event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n"); };
+  const key = String(input || "").trim().toLowerCase();
+  let room = ytRooms.get(key);
+  if (!room) { room = ytRoom(key, input); ytRooms.set(key, room); }
+  const keep = setInterval(() => { try { res.write(": keep-alive\n\n"); } catch (e) {} }, 15000);
+  room.join(res);
+  req.on("close", () => { clearInterval(keep); room.leave(res); });
+}
+function ytRoom(key, input) {
+  const subs = new Set(), recent = [];
+  let closed = false, timer = null, idle = null, lastStatus = null, lastChannel = null;
+  const write = (res, event, data) => { try { res.write("event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n"); } catch (e) {} };
+  const send = (event, data) => {
+    if (event === "status") lastStatus = data; else if (event === "channel") lastChannel = data;
+    else if (event === "message") { recent.push(data); if (recent.length > Math.max(YT_BACKLOG, 5)) recent.shift(); }
+    subs.forEach((r) => write(r, event, data));
+  };
   const status = (state, detail) => send("status", { state, detail });
-  const keep = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 15000);
-  req.on("close", () => { closed = true; clearTimeout(timer); clearInterval(keep); });
-
+  const stop = () => { closed = true; clearTimeout(timer); clearTimeout(idle); if (ytRooms.get(key) === room) ytRooms.delete(key); };
+  const room = {
+    join(res) {
+      clearTimeout(idle);
+      subs.add(res);
+      if (lastChannel) write(res, "channel", lastChannel);
+      if (lastStatus) write(res, "status", lastStatus);
+      if (lastStatus && lastStatus.state === "connected") recent.forEach((m) => write(res, "message", m));
+    },
+    leave(res) {
+      subs.delete(res);
+      if (!subs.size) { clearTimeout(idle); idle = setTimeout(stop, 20000); }       // a quick reload reuses the running loop
+    }
+  };
   const seen = new Set();
   const emit = (actions) => (actions || []).forEach((a) => {
+    const del = ytDeletion(a);                         // a moderator removed a message or a person's messages
+    if (del) { send("delete", del); return; }
     const m = ytAction(a);
     if (m && !seen.has(m.id)) { seen.add(m.id); if (seen.size > 5000) seen.clear(); send("message", m); }
   });
@@ -412,8 +450,11 @@ function ytStream(req, res, input) {
         await new Promise((ok) => { timer = setTimeout(ok, notLive ? (fails <= 5 ? 3000 : 20000) : Math.min(30000, 2000 * fails)); });
       }
     }
-    if (!closed) res.end();
+    const wasClosed = closed;
+    stop();
+    if (!wasClosed) subs.forEach((r) => { try { r.end(); } catch (e) {} });
   })();
+  return room;
 }
 
 // ------------------------------------------------------------------ Kick
@@ -657,17 +698,22 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
     if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url></urlset>\n'); }
+    if (/^\/google[0-9a-f]{16}\.html$/.test(u.pathname)) {       // Google Search Console ownership file
+      try { const b = fs.readFileSync(path.join(__dirname, u.pathname.slice(1))); res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" }); return res.end(b); } catch (e) { /* not there: fall through to 404 */ }
+    }
     if (u.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
     if (TOKEN && u.pathname.startsWith("/api/") && u.pathname !== "/api/ping" && u.searchParams.get("token") !== TOKEN) return deny(res, 401, "missing or wrong token");
     if (u.pathname === "/" || u.pathname === "/multichat.html") {
       const origin = originOf(req);                       // absolute address for share previews / search engines
       if (!pageCache[origin]) {
-        const raw = Buffer.from(fs.readFileSync(PAGE, "utf8").split("__ORIGIN__").join(origin));
+        const verify = (process.env.GOOGLE_SITE_VERIFICATION ? '<meta name="google-site-verification" content="' + String(process.env.GOOGLE_SITE_VERIFICATION).replace(/[^\w-]/g, "") + '">' : "") + (process.env.BING_SITE_VERIFICATION ? '<meta name="msvalidate.01" content="' + String(process.env.BING_SITE_VERIFICATION).replace(/[^\w-]/g, "") + '">' : "");
+        const raw = Buffer.from(fs.readFileSync(PAGE, "utf8").split("__ORIGIN__").join(origin).replace("<!--__VERIFY__-->", verify));
         if (Object.keys(pageCache).length > 20) pageCache = {};
-        pageCache[origin] = { raw, gz: require("zlib").gzipSync(raw, { level: 9 }) };
+        pageCache[origin] = { raw, gz: require("zlib").gzipSync(raw, { level: 9 }), etag: '"' + require("crypto").createHash("sha1").update(raw).digest("hex").slice(0, 16) + '"' };
       }
       const gz = /\bgzip\b/.test(String(req.headers["accept-encoding"] || ""));
-      const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", Vary: "Accept-Encoding" };
+      const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", Vary: "Accept-Encoding", ETag: pageCache[origin].etag };
+      if (req.headers["if-none-match"] === pageCache[origin].etag) { res.writeHead(304, { ETag: hdr.ETag, "Cache-Control": "no-cache", Vary: "Accept-Encoding" }); return res.end(); }   // unchanged page: nothing to send
       if (u.search) hdr["X-Robots-Tag"] = "noindex";      // overlay links (with settings) stay out of search results
       if (gz) hdr["Content-Encoding"] = "gzip";
       res.writeHead(200, hdr);

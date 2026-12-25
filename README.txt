@@ -124,3 +124,23 @@ Chat background colour
 ----------------------
 Menu: tick "Chat background colour", pick a colour and an opacity. Link options: bg=204080 (hex without #, or dark/black/white)
 and bgo=60 (opacity 0-100, default 100). Without bg the background stays transparent (right for OBS).
+
+Layout, font, text colour, remembered menu
+------------------------------------------
+  dir=top          newest message at the top (default: bottom). The "test1" and "chatis" animations only work bottom-up, so "slide" is used instead.
+  align=right      left (default), center or right
+  font=Poppins     Arial, Verdana, Georgia, Courier New, Impact, Trebuchet MS, Poppins, Montserrat, Oswald, Bangers, Press Start 2P
+                   (the Google fonts are downloaded only when chosen)
+  tcolor=ffcc00    message text colour (names keep their own colours)
+The menu remembers everything you typed or chose (in this browser). "Reset all saved settings" at the bottom of the menu clears it.
+
+Speed notes
+-----------
+* One YouTube chat loop per stream is shared by everybody watching it (the website asks YouTube once a second per stream, not once per viewer).
+* The page is sent compressed and with an ETag, so a reload sends nothing when the page has not changed.
+
+Moderator deletes
+-----------------
+When a moderator deletes a message, or times out / bans someone, or clears the chat (Twitch), the messages flash red,
+get struck through, then fall away and collapse. Works on Twitch, YouTube and Kick (TikTok does not send deletes).
+del=0 turns it off (deleted messages then stay). slide-from-right ("right" animation) is now faster (0.26 s).
