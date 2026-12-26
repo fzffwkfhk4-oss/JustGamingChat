@@ -8,4 +8,4 @@ services:
       - key: PUBLIC
         value: "1"
       - key: TWITCH_CLIENT_ID
-        sync: false
+        value: "7hghof0t80wxqq10fy6icck6m94gsb"

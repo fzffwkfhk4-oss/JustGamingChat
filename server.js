@@ -842,7 +842,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/alerts" || u.pathname === "/alerts.html") {       // Twitch alert box (page + overlay)
       const origin = originOf(req), key = "alerts|" + origin;
       if (!SITE_PAGE_CACHE[key]) {
-        const cid = String(process.env.TWITCH_CLIENT_ID || "").replace(/[^A-Za-z0-9]/g, "");
+        const cid = String(process.env.TWITCH_CLIENT_ID || "7hghof0t80wxqq10fy6icck6m94gsb").replace(/[^A-Za-z0-9]/g, "");
         SITE_PAGE_CACHE[key] = Buffer.from(fs.readFileSync(path.join(__dirname, "alerts.html"), "utf8").split("__ORIGIN__").join(origin).split("__CLIENT_ID__").join(cid));
       }
       const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer" };
