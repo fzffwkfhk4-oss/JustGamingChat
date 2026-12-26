@@ -635,8 +635,8 @@ function makeZip(files) {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cdb.length, 12); end.writeUInt32LE(off, 16);
   return Buffer.concat([...parts, cdb, end]);
 }
-const DOWNLOADS = { "/download/JustGamingChat-Windows.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.bat"],
-                    "/download/JustGamingChat-Mac.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.command", "start.sh"] };
+const DOWNLOADS = { "/download/JustGamingChat-Windows.zip": ["server.js", "multichat.html", "alerts.html", "favicon.svg", "package.json", "README.txt", "start.bat"],
+                    "/download/JustGamingChat-Mac.zip": ["server.js", "multichat.html", "alerts.html", "favicon.svg", "package.json", "README.txt", "start.command", "start.sh"] };
 const zipCache = {};
 function downloadZip(pathname) {
   if (zipCache[pathname]) return zipCache[pathname];
@@ -650,7 +650,7 @@ function downloadZip(pathname) {
 
 
 // ------------------------------------------------------------------ About / Privacy / Terms pages
-const SITE_UPDATED = "December 24, 2026";
+const SITE_UPDATED = "December 26, 2026";
 const SITE_CONTACT = "https://www.youtube.com/@Justgamingnow12";
 const SITE_PAGES = {
   "/about": ["About JustGamingChat", "Free multi chat box for streamers: Twitch, YouTube, Kick and TikTok chat in one OBS overlay.", `
@@ -690,6 +690,8 @@ const SITE_PAGES = {
 <p>The site saves your menu choices and some downloaded lists (emote, badge and name-paint data) in your browser's local storage so it loads faster next time. You can clear this at any time with "Reset all saved settings" in the menu or by clearing your browser's site data. The site does not set cookies of its own.</p>
 <h2>Other services your chat uses</h2>
 <p>To show chat, your browser or our server connects to other services: Twitch, YouTube, Kick, TikTok, 7TV (7tv.io), ivr.fi, and Google Fonts if you pick one of the Google fonts. Twitch and Kick chat connects straight from your browser, so those services see your IP address as with any website. YouTube and TikTok chat is read by our server and passed on to you. Each of those services has its own privacy policy, and we do not control them.</p>
+<h2>Twitch alert box and login</h2>
+<p>If you use the alert box and choose "Log in with Twitch", Twitch sends a login token to your browser (read-only permissions for followers, subscriptions, bits and channel point redeems). The token is kept in your browser's local storage and, if you copy the alert box link, inside that link. Our server never receives or stores it. Your browser talks to Twitch directly to receive your alerts. Log out on the alert page to remove it from your browser, and revoke access at any time in your Twitch account settings under Connections.</p>
 <h2>Children</h2>
 <p>The site is not meant for children under 13 and does not ask for personal information.</p>
 <h2>Changes and contact</h2>
@@ -698,6 +700,12 @@ const SITE_PAGES = {
   "/updates": ["Updates", "What's new in JustGamingChat: new features and fixes.", `
 <h1>Updates</h1>
 <p>What is new in JustGamingChat. Newest first. The site is in beta, so things change often.</p>
+<h2>December 26, 2026</h2>
+<ul>
+<li>New Twitch Alert Box at /alerts: follows, subs, gifted subs, bits, raids and channel point redeems, with customizable text, pictures, sounds and animations, test buttons, and a browser source link for OBS.</li>
+<li>Works with just your Twitch name, or log in with Twitch for follows and channel point redeems.</li>
+<li>Fixed Center layout when platform logos are turned off.</li>
+</ul>
 <h2>December 24, 2026</h2>
 <ul>
 <li>New Center layout: names on the left, messages on the right, like Streamlabs. Logos and names are smaller and closer together.</li>
@@ -807,7 +815,7 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return json(404, { error: "download not available" }); }
     }
     if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
-    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url>' + Object.keys(SITE_PAGES).map(function (k) { return '<url><loc>' + originOf(req) + k + '</loc></url>'; }).join('') + '</urlset>\n'); }
+    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url><url><loc>' + originOf(req) + '/alerts</loc></url>' + Object.keys(SITE_PAGES).map(function (k) { return '<url><loc>' + originOf(req) + k + '</loc></url>'; }).join('') + '</urlset>\n'); }
     const sp = u.pathname.replace(/\.html$/, "").replace(/\/$/, "");
     if (SITE_PAGES[sp] && u.pathname !== "/") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" }); return res.end(sitePage(sp, originOf(req))); }
     if (/^\/google[0-9a-f]{16}\.html$/.test(u.pathname)) {       // Google Search Console ownership file
@@ -830,6 +838,16 @@ const server = http.createServer(async (req, res) => {
       if (gz) hdr["Content-Encoding"] = "gzip";
       res.writeHead(200, hdr);
       return res.end(gz ? pageCache[origin].gz : pageCache[origin].raw);
+    }
+    if (u.pathname === "/alerts" || u.pathname === "/alerts.html") {       // Twitch alert box (page + overlay)
+      const origin = originOf(req), key = "alerts|" + origin;
+      if (!SITE_PAGE_CACHE[key]) {
+        const cid = String(process.env.TWITCH_CLIENT_ID || "").replace(/[^A-Za-z0-9]/g, "");
+        SITE_PAGE_CACHE[key] = Buffer.from(fs.readFileSync(path.join(__dirname, "alerts.html"), "utf8").split("__ORIGIN__").join(origin).split("__CLIENT_ID__").join(cid));
+      }
+      const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer" };
+      if (u.search || u.hash) hdr["X-Robots-Tag"] = "noindex";
+      res.writeHead(200, hdr); return res.end(SITE_PAGE_CACHE[key]);
     }
     if (u.pathname === "/api/diag") {          // open this in a browser to see what YouTube / Kick answer to THIS server
       const out = { public: PUBLIC, node: process.version };

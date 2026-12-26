@@ -7,3 +7,5 @@ services:
     envVars:
       - key: PUBLIC
         value: "1"
+      - key: TWITCH_CLIENT_ID
+        sync: false

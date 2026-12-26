@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Twitch Alert Box for OBS | JustGamingChat</title>
+<meta name="description" content="A free, customizable Twitch alert box for OBS and Streamlabs: follows, subs, gifted subs, bits, raids and channel point redeems. Type your name or log in with Twitch.">
+<link rel="canonical" href="__ORIGIN__/alerts">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0d0d14">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: radial-gradient(1200px 600px at 50% -10%, #2a1a55, #0d0d14 60%) fixed; color: #e8e8ee; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body.view { background: transparent; overflow: hidden; }
+  a { color: #a592ff; }
+  #editor { max-width: 1180px; margin: 0 auto; padding: 22px 18px 40px; }
+  body.view #editor { display: none; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  header img { width: 38px; height: 38px; }
+  header h1 { margin: 0; font-size: 26px; background: linear-gradient(90deg, #fff, #c9a6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header nav { margin-left: auto; font-size: 14px; }
+  .sub { opacity: .75; margin: 0 0 16px; }
+  .card { background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #cfc6ff; }
+  label { display: block; font-size: 13px; opacity: .85; margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=url], select { width: 100%; padding: 9px 11px; background: #1b1b27; color: #fff; border: 1px solid #3a3a48; border-radius: 8px; font: inherit; }
+  input[type=color] { width: 100%; height: 38px; background: #1b1b27; border: 1px solid #3a3a48; border-radius: 8px; padding: 2px; }
+  input[type=range] { width: 100%; }
+  .chk { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; opacity: 1; font-size: 14px; }
+  .chk input { width: 17px; height: 17px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 9px; padding: 9px 14px; color: #fff; background: #3a3a52; }
+  button:hover { background: #4a4a66; }
+  button.main { background: linear-gradient(90deg, #7a5cff, #b44cff); font-weight: 700; }
+  button.twitch { background: #9146ff; font-weight: 700; }
+  button.main:disabled, button.twitch:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .note { font-size: 12.5px; opacity: .7; margin-top: 6px; }
+  .warn { font-size: 12.5px; color: #ffcf7a; margin-top: 8px; }
+  .good { color: #6df0a6; }
+  .bad { color: #ff8a8a; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tabs button { padding: 7px 11px; font-size: 14px; }
+  .tabs button.on { background: #7a5cff; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #9146ff; margin-left: 6px; vertical-align: middle; }
+  #previewWrap { position: sticky; top: 12px; }
+  #stage { position: relative; height: 360px; border-radius: 12px; overflow: hidden; border: 1px solid #3a3a48; background: repeating-conic-gradient(#20202c 0 25%, #1a1a24 0 50%) 0 0 / 24px 24px; }
+  body.view #stage { position: fixed; inset: 0; height: auto; border: 0; border-radius: 0; background: none; }
+  .alert { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px; opacity: 0; pointer-events: none; }
+  .alert.p-top { top: 4%; } .alert.p-center { top: 50%; margin-top: -1px; } .alert.p-bottom { bottom: 4%; }
+  .alert.p-center { transform: translateY(-50%); }
+  .alert img.pic { max-width: 100%; object-fit: contain; display: block; margin: 0 auto 8px; }
+  .alert .ico { line-height: 1.1; margin-bottom: 4px; }
+  .alert .l1 { font-weight: 900; line-height: 1.15; word-break: break-word; }
+  .alert .l2 { font-weight: 600; margin-top: 8px; font-size: .62em; line-height: 1.25; max-width: 90%; word-break: break-word; opacity: .95; }
+  .alert .v { color: var(--hc); }
+  .alert.sh { text-shadow: 0 0 6px #000, 0 0 3px #000, 2px 2px 0 rgba(0,0,0,.8); }
+  .alert.in { animation: var(--a-in) .55s cubic-bezier(.2,.9,.3,1.2) forwards; }
+  .alert.out { animation: var(--a-out) .5s ease-in forwards; }
+  @keyframes in-pop { from { opacity: 0; scale: .3; } 70% { scale: 1.08; opacity: 1; } to { opacity: 1; scale: 1; } }
+  @keyframes out-pop { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .6; } }
+  @keyframes in-slide { from { opacity: 0; translate: 0 -120px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes out-slide { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 120px; } }
+  @keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes out-fade { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes in-bounce { 0% { opacity: 0; translate: 0 -200px; } 55% { opacity: 1; translate: 0 20px; } 75% { translate: 0 -12px; } 90% { translate: 0 5px; } 100% { opacity: 1; translate: 0 0; } }
+  @keyframes out-bounce { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -160px; } }
+  @keyframes in-zoom { from { opacity: 0; scale: 2.4; } to { opacity: 1; scale: 1; } }
+  @keyframes out-zoom { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 2.4; } }
+  @keyframes in-spin { from { opacity: 0; rotate: -200deg; scale: .2; } to { opacity: 1; rotate: 0deg; scale: 1; } }
+  @keyframes out-spin { from { opacity: 1; rotate: 0deg; scale: 1; } to { opacity: 0; rotate: 200deg; scale: .2; } }
+  footer { text-align: center; font-size: 13px; opacity: .7; margin-top: 18px; }
+  #status { font-size: 13px; }
+  #dbg { position: fixed; left: 6px; bottom: 6px; font: 11px monospace; color: #fff; background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 4px; display: none; }
+  .steps { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; }
+  .steps li { margin: 3px 0; }
+  code { background: #1b1b27; padding: 1px 6px; border-radius: 5px; word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="editor">
+  <header>
+    <img src="/favicon.svg" alt="">
+    <h1>Twitch Alert Box</h1>
+    <nav><a href="/">Chat box</a> · <a href="/about">About</a> · <a href="/updates">Updates</a> · <a href="/privacy">Privacy</a></nav>
+  </header>
+  <p class="sub">Free, customizable alerts for OBS and Streamlabs: follows, subs, gifted subs, bits, raids and channel point redeems. Design them below, then paste the link into an OBS browser source.</p>
+
+  <div class="card" id="connect">
+    <h2>1. Connect your channel</h2>
+    <div class="row2">
+      <div>
+        <label for="chName">Type your Twitch name <span class="note">(no login needed)</span></label>
+        <input type="text" id="chName" placeholder="e.g. shroud" autocomplete="off" spellcheck="false">
+        <div class="note">Name only shows <b>subs, gifted subs, bits and raids</b>.</div>
+      </div>
+      <div>
+        <label>Or log in with Twitch <span class="note">(all features)</span></label>
+        <div id="authBox"></div>
+        <div class="note">Login adds <b>follows and channel point redeems</b> and is more reliable. It only asks to <i>read</i> your alerts.</div>
+      </div>
+    </div>
+    <div id="cidBox" style="display:none">
+      <label for="cid">Twitch Client ID</label>
+      <input type="text" id="cid" placeholder="paste your Client ID" autocomplete="off" spellcheck="false">
+      <ol class="steps">
+        <li>Go to <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv/console/apps</a> and press <b>Register Your Application</b>.</li>
+        <li>Name: anything. OAuth Redirect URL: <code id="redir"></code></li>
+        <li>Category: Broadcaster Suite. Client Type: <b>Public</b>. Save, then press <b>Manage</b> and copy the <b>Client ID</b> here.</li>
+      </ol>
+    </div>
+    <div class="btns">
+      <button class="main" id="copyLink">Copy alert box link</button>
+      <button id="listen">Listen live (test connection)</button>
+      <span id="status"></span>
+    </div>
+    <div class="note">In OBS add a <b>Browser</b> source, paste the link, set the size to 1920 x 1080, and turn on "Control audio via OBS" if you want to mix the sound.</div>
+    <div class="warn" id="tokWarn" style="display:none">The link contains your Twitch login token. Don't share it or show it on stream. It can only read alerts, but treat it like a password. Logging out here makes a new link necessary.</div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>2. Pick an alert and customize it</h2>
+        <div class="tabs" id="tabs"></div>
+        <div id="panel"></div>
+      </div>
+      <div class="card">
+        <h2>All alerts</h2>
+        <div class="row2">
+          <div><label for="g_font">Font</label><select id="g_font"></select></div>
+          <div><label for="g_pos">Position on screen</label><select id="g_pos"><option value="top">Top</option><option value="center">Middle</option><option value="bottom">Bottom</option></select></div>
+        </div>
+        <div class="row3">
+          <div><label for="g_size">Text size (px)</label><input type="number" id="g_size" min="12" max="120"></div>
+          <div><label for="g_tcolor">Text colour</label><input type="color" id="g_tcolor"></div>
+          <div><label for="g_hcolor">Highlight colour</label><input type="color" id="g_hcolor"></div>
+        </div>
+        <div class="row2">
+          <div><label for="g_img">Picture size (px)</label><input type="number" id="g_img" min="40" max="500"></div>
+          <div><label class="chk"><input type="checkbox" id="g_shadow"> Text shadow</label></div>
+        </div>
+        <div class="btns"><button id="reset">Reset everything</button></div>
+      </div>
+    </div>
+    <div id="previewWrap">
+      <div class="card">
+        <h2>Preview</h2>
+        <div id="stage"></div>
+        <div class="btns" id="tests"></div>
+        <div class="note">Test buttons play the alert with sample text. Your settings save in this browser automatically.</div>
+      </div>
+    </div>
+  </div>
+  <footer>Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a> · Not affiliated with Twitch or Streamlabs · <a href="/terms">Terms</a></footer>
+</div>
+<div id="dbg"></div>
+<div id="stageView"></div>
+
+<script>
+"use strict";
+var CLIENT_ID = "__CLIENT_ID__"; if (CLIENT_ID.indexOf("__") === 0) CLIENT_ID = "";
+var SCOPES = "moderator:read:followers channel:read:subscriptions bits:read channel:read:redemptions";
+var Q = new URLSearchParams(location.search);
+var VIEW = Q.get("view") === "1";
+var STORE = "jgc-alerts-v1", AUTHKEY = "jgc-alerts-auth", CIDKEY = "jgc-alerts-cid";
+function $(id) { return document.getElementById(id); }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+// ---------------------------------------------------------------- config
+var TYPES = [
+  { id: "follow", label: "Follow", icon: "\uD83D\uDC9C", login: true, vars: "{name}", tpl: "{name} just followed!", min: null, msg: false },
+  { id: "sub", label: "Subscription", icon: "\u2B50", vars: "{name} {tier} {months}", tpl: "{name} subscribed!", min: null, msg: true },
+  { id: "gift", label: "Gifted subs", icon: "\uD83C\uDF81", vars: "{name} {amount}", tpl: "{name} gifted {amount} subs!", min: "Smallest gift that shows an alert", msg: false },
+  { id: "bits", label: "Bits", icon: "\uD83D\uDC8E", vars: "{name} {amount}", tpl: "{name} cheered {amount} bits!", min: "Smallest cheer that shows an alert (bits)", msg: true },
+  { id: "raid", label: "Raid", icon: "\uD83D\uDE80", vars: "{name} {viewers}", tpl: "{name} is raiding with {viewers} viewers!", min: "Smallest raid that shows an alert (viewers)", msg: false },
+  { id: "redeem", label: "Channel points", icon: "\uD83C\uDFAF", login: true, vars: "{name} {reward} {amount}", tpl: "{name} redeemed {reward}", min: null, msg: true }
+];
+var ANIMS = [["pop", "Pop"], ["slide", "Slide up"], ["bounce", "Bounce"], ["zoom", "Zoom"], ["spin", "Spin"], ["fade", "Fade"]];
+var FONTS = { Default: ["system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", ""], Arial: ["Arial, Helvetica, sans-serif", ""], Impact: ["Impact, 'Arial Narrow Bold', sans-serif", ""], Georgia: ["Georgia, serif", ""],
+  Poppins: ["Poppins, sans-serif", "Poppins:wght@600;800"], Montserrat: ["Montserrat, sans-serif", "Montserrat:wght@600;800"], Oswald: ["Oswald, sans-serif", "Oswald:wght@500;700"], Bangers: ["Bangers, cursive", "Bangers"], "Press Start 2P": ["'Press Start 2P', monospace", "Press+Start+2P"] };
+function defaults() {
+  var c = { g: { font: "Default", pos: "center", size: 40, tcolor: "#ffffff", hcolor: "#b98cff", img: 160, shadow: true }, t: {} };
+  TYPES.forEach(function (t) { c.t[t.id] = { on: true, tpl: t.tpl, msg: t.msg, min: 0, dur: 6, anim: "pop", img: "", snd: "", vol: 60, chime: true }; });
+  return c;
+}
+function hex(v, d) { return /^#[0-9a-f]{6}$/i.test(v || "") ? v : d; }
+function num(v, lo, hi, d) { v = parseFloat(v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
+function url(v) { v = String(v || "").trim(); return /^https:\/\/[^\s"'<>]+$/i.test(v) && v.length < 600 ? v : ""; }
+function clean(raw) {
+  var d = defaults(), r = raw && typeof raw === "object" ? raw : {}, g = r.g || {}, o = d;
+  o.g.font = FONTS[g.font] ? g.font : "Default";
+  o.g.pos = { top: 1, center: 1, bottom: 1 }[g.pos] ? g.pos : "center";
+  o.g.size = num(g.size, 12, 120, 40); o.g.img = num(g.img, 40, 500, 160);
+  o.g.tcolor = hex(g.tcolor, "#ffffff"); o.g.hcolor = hex(g.hcolor, "#b98cff"); o.g.shadow = g.shadow !== false;
+  TYPES.forEach(function (t) {
+    var s = (r.t && r.t[t.id]) || {}, x = o.t[t.id];
+    x.on = s.on !== false; x.tpl = typeof s.tpl === "string" ? s.tpl.slice(0, 160) : x.tpl; x.msg = s.msg !== false && t.msg;
+    x.min = num(s.min, 0, 1000000, 0); x.dur = num(s.dur, 2, 60, 6);
+    x.anim = ANIMS.some(function (a) { return a[0] === s.anim; }) ? s.anim : "pop";
+    x.img = url(s.img); x.snd = url(s.snd); x.vol = num(s.vol, 0, 100, 60); x.chime = s.chime !== false;
+  });
+  return o;
+}
+function b64enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64dec(s) { try { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } }
+var CFG = defaults();
+if (VIEW) CFG = clean(b64dec(Q.get("c") || ""));
+else { try { CFG = clean(JSON.parse(lsGet(STORE) || "{}").cfg); } catch (e) { CFG = defaults(); } }
+
+// ---------------------------------------------------------------- alerts (queue + drawing)
+var stage = VIEW ? $("stageView") : $("stage");
+if (VIEW) { document.body.classList.add("view"); stage.id = "stage"; }
+var queue = [], busy = false, audioCtx = null;
+function loadFont(name) {
+  var f = FONTS[name]; if (!f || !f[1] || document.querySelector('link[data-f="' + name + '"]')) return;
+  var l = document.createElement("link"); l.rel = "stylesheet"; l.setAttribute("data-f", name); l.href = "https://fonts.googleapis.com/css2?family=" + f[1] + "&display=swap"; document.head.appendChild(l);
+}
+function chime(vol) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var t0 = audioCtx.currentTime, g = audioCtx.createGain(); g.gain.value = 0.0001; g.connect(audioCtx.destination);
+    [660, 880, 1320].forEach(function (fr, i) { var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = fr; o.connect(g); o.start(t0 + i * 0.12); o.stop(t0 + i * 0.12 + 0.3); });
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol / 100 * 0.35), t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
+  } catch (e) {}
+}
+function fillTpl(parent, tpl, data, cls) {
+  String(tpl).split(/(\{\w+\})/).forEach(function (p) {
+    var m = /^\{(\w+)\}$/.exec(p);
+    if (m) { var s = document.createElement("span"); s.className = "v"; s.textContent = data[m[1]] == null ? "" : String(data[m[1]]); parent.appendChild(s); }
+    else if (p) parent.appendChild(document.createTextNode(p));
+  });
+}
+function build(type, d) {
+  var t = CFG.t[type], T = TYPES.filter(function (x) { return x.id === type; })[0], g = CFG.g;
+  var el = document.createElement("div");
+  el.className = "alert p-" + g.pos + (g.shadow ? " sh" : "");
+  el.style.fontFamily = FONTS[g.font][0]; el.style.fontSize = g.size + "px"; el.style.color = g.tcolor; el.style.setProperty("--hc", g.hcolor);
+  el.style.setProperty("--a-in", "in-" + t.anim); el.style.setProperty("--a-out", "out-" + t.anim);
+  if (t.img) { var im = document.createElement("img"); im.className = "pic"; im.referrerPolicy = "no-referrer"; im.style.height = g.img + "px"; im.src = t.img; el.appendChild(im); }
+  else { var ic = document.createElement("div"); ic.className = "ico"; ic.style.fontSize = (g.img * 0.6) + "px"; ic.textContent = T.icon; el.appendChild(ic); }
+  var l1 = document.createElement("div"); l1.className = "l1"; fillTpl(l1, t.tpl, d); el.appendChild(l1);
+  if (t.msg && d.message) { var l2 = document.createElement("div"); l2.className = "l2"; l2.textContent = String(d.message).slice(0, 250); el.appendChild(l2); }
+  return el;
+}
+function push(type, d) {
+  var t = CFG.t[type]; if (!t || !t.on) return;
+  var big = type === "gift" ? d.amount : type === "bits" ? d.amount : type === "raid" ? d.viewers : 0;
+  if (t.min && Number(big) < t.min) return;
+  if (queue.length > 60) return;
+  queue.push({ type: type, d: d }); if (!busy) next();
+}
+function next() {
+  var it = queue.shift(); if (!it) { busy = false; return; }
+  busy = true; var t = CFG.t[it.type]; loadFont(CFG.g.font);
+  var el = build(it.type, it.d); stage.appendChild(el);
+  if (t.snd) { try { var a = new Audio(t.snd); a.volume = t.vol / 100; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  else if (t.chime) chime(t.vol);
+  requestAnimationFrame(function () { el.classList.add("in"); });
+  setTimeout(function () { el.classList.remove("in"); el.classList.add("out"); setTimeout(function () { el.remove(); setTimeout(next, 450); }, 520); }, t.dur * 1000);
+}
+var SAMPLE = {
+  follow: { name: "StreamFan" }, sub: { name: "LoyalViewer", tier: "Tier 1", months: 3, message: "Love the stream!" },
+  gift: { name: "GiftKing", amount: 5 }, bits: { name: "BitBoss", amount: 500, message: "take my bits!" },
+  raid: { name: "BigStreamer", viewers: 128 }, redeem: { name: "Hydrator", reward: "Hydrate!", amount: 500, message: "drink some water" }
+};
+
+// ---------------------------------------------------------------- live events: IRC (name only) and EventSub (login)
+function tierName(p) { return p === "Prime" ? "Prime" : p === "2000" ? "Tier 2" : p === "3000" ? "Tier 3" : "Tier 1"; }
+function parseIrc(line) {
+  var tags = {}, rest = line;
+  if (rest.charAt(0) === "@") { var sp = rest.indexOf(" "); rest.slice(1, sp).split(";").forEach(function (kv) { var i = kv.indexOf("="); tags[kv.slice(0, i)] = kv.slice(i + 1).replace(/\\s/g, " ").replace(/\\:/g, ";").replace(/\\\\/g, "\\"); }); rest = rest.slice(sp + 1); }
+  var prefix = ""; if (rest.charAt(0) === ":") { var s2 = rest.indexOf(" "); prefix = rest.slice(1, s2); rest = rest.slice(s2 + 1); }
+  var ci = rest.indexOf(" :"), trailing = ""; if (ci >= 0) { trailing = rest.slice(ci + 2); rest = rest.slice(0, ci); }
+  var parts = rest.split(" ");
+  return { tags: tags, prefix: prefix, cmd: parts[0], params: parts.slice(1), text: trailing };
+}
+function fromIrc(m) {          // -> [type, data] or null
+  var g = m.tags;
+  if (m.cmd === "PRIVMSG" && g.bits && Number(g.bits) > 0) return ["bits", { name: g["display-name"] || m.prefix.split("!")[0], amount: Number(g.bits), message: m.text.replace(/\b[Cc]heer\d+\b\s*/g, "").trim() }];
+  if (m.cmd !== "USERNOTICE") return null;
+  var id = g["msg-id"], who = g["display-name"] || g.login || "Someone";
+  if (id === "sub" || id === "resub") return ["sub", { name: who, tier: tierName(g["msg-param-sub-plan"]), months: Number(g["msg-param-cumulative-months"] || 1), message: m.text }];
+  if (id === "subgift" && !g["msg-param-community-gift-id"]) return ["gift", { name: g.login === "ananonymousgifter" ? "Anonymous" : who, amount: 1 }];
+  if (id === "submysterygift") return ["gift", { name: g.login === "ananonymousgifter" ? "Anonymous" : who, amount: Number(g["msg-param-mass-gift-count"] || 1) }];
+  if (id === "anonsubmysterygift") return ["gift", { name: "Anonymous", amount: Number(g["msg-param-mass-gift-count"] || 1) }];
+  if (id === "raid") return ["raid", { name: g["msg-param-displayName"] || who, viewers: Number(g["msg-param-viewerCount"] || 0) }];
+  return null;
+}
+function fromEventSub(type, e) {
+  if (type === "channel.follow") return ["follow", { name: e.user_name }];
+  if (type === "channel.subscribe") return e.is_gift ? null : ["sub", { name: e.user_name, tier: tierName(e.tier), months: 1, message: "" }];
+  if (type === "channel.subscription.message") return ["sub", { name: e.user_name, tier: tierName(e.tier), months: e.cumulative_months || 1, message: e.message && e.message.text || "" }];
+  if (type === "channel.subscription.gift") return ["gift", { name: e.is_anonymous ? "Anonymous" : e.user_name, amount: e.total || 1 }];
+  if (type === "channel.cheer") return ["bits", { name: e.is_anonymous ? "Anonymous" : e.user_name, amount: e.bits || 0, message: String(e.message || "").replace(/\b[Cc]heer\d+\b\s*/g, "").trim() }];
+  if (type === "channel.raid") return ["raid", { name: e.from_broadcaster_user_name, viewers: e.viewers || 0 }];
+  if (type === "channel.channel_points_custom_reward_redemption.add") return ["redeem", { name: e.user_name, reward: e.reward && e.reward.title || "a reward", amount: e.reward && e.reward.cost || 0, message: e.user_input || "" }];
+  return null;
+}
+var live = null;
+function stopLive() { if (live) { live.stop = true; try { live.ws && live.ws.close(); } catch (e) {} live = null; } }
+function startLive(opt, say) {
+  stopLive(); var me = live = { stop: false, ws: null, tries: 0 };
+  function again(msg) { if (me.stop) return; me.tries++; say(msg + " Retrying…", "bad"); setTimeout(function () { if (!me.stop) go(); }, Math.min(30000, 2000 * me.tries)); }
+  function go() { if (opt.token) eventSub(opt, me, say, again); else irc(opt, me, say, again); }
+  go(); return me;
+}
+function irc(opt, me, say, again) {
+  var ws = me.ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+  ws.onopen = function () { ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000)); ws.send("JOIN #" + opt.name.toLowerCase()); };
+  ws.onmessage = function (ev) {
+    String(ev.data).split("\r\n").forEach(function (ln) {
+      if (!ln) return;
+      if (ln.indexOf("PING") === 0) { ws.send("PONG :tmi.twitch.tv"); return; }
+      var m = parseIrc(ln);
+      if (m.cmd === "JOIN") { me.tries = 0; say("Connected to " + opt.name + "'s chat. Waiting for alerts… (follows and redeems need login)", "good"); return; }
+      var r = fromIrc(m); if (r) push(r[0], r[1]);
+    });
+  };
+  ws.onclose = function () { again("Disconnected."); };
+  ws.onerror = function () {};
+}
+var ES_SUBS = [["channel.follow", 2, function (id) { return { broadcaster_user_id: id, moderator_user_id: id }; }], ["channel.subscribe", 1, B], ["channel.subscription.message", 1, B], ["channel.subscription.gift", 1, B], ["channel.cheer", 1, B],
+  ["channel.raid", 1, function (id) { return { to_broadcaster_user_id: id }; }], ["channel.channel_points_custom_reward_redemption.add", 1, B]];
+function B(id) { return { broadcaster_user_id: id }; }
+function eventSub(opt, me, say, again, url0) {
+  var ws = me.ws = new WebSocket(url0 || "wss://eventsub.wss.twitch.tv/ws"), last = Date.now(), keep = 15, timer = null, subscribed = !!url0;
+  function sub(sid) {
+    var fails = 0, done = 0;
+    ES_SUBS.forEach(function (s) {
+      fetch("https://api.twitch.tv/helix/eventsub/subscriptions", { method: "POST", headers: { Authorization: "Bearer " + opt.token, "Client-Id": opt.client, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: s[0], version: s[1], condition: s[2](opt.id), transport: { method: "websocket", session_id: sid } }) })
+        .then(function (r) { done++; if (r.status === 401) { say("Your Twitch login expired. Log in again and copy a new link.", "bad"); me.stop = true; } else if (!r.ok && r.status !== 409) fails++; if (done === ES_SUBS.length && !me.stop) say(fails ? "Connected, but " + fails + " alert type(s) were refused by Twitch." : "Connected with login. Waiting for alerts…", fails ? "bad" : "good"); })
+        .catch(function () { done++; });
+    });
+  }
+  ws.onmessage = function (ev) {
+    last = Date.now(); var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    var t = m.metadata && m.metadata.message_type;
+    if (t === "session_welcome") { me.tries = 0; keep = (m.payload.session.keepalive_timeout_seconds || 10) + 5; if (!subscribed) sub(m.payload.session.id); else say("Connected with login. Waiting for alerts…", "good"); }
+    else if (t === "session_reconnect") { var old = ws; me.ws = null; eventSub(opt, me, say, again, m.payload.session.reconnect_url); setTimeout(function () { try { old.close(); } catch (e) {} }, 3000); }
+    else if (t === "notification") { var r = fromEventSub(m.metadata.subscription_type, m.payload.event || {}); if (r) push(r[0], r[1]); }
+    else if (t === "revocation") say("Twitch revoked an alert type (login changed?).", "bad");
+  };
+  timer = setInterval(function () { if (me.stop) { clearInterval(timer); return; } if (Date.now() - last > keep * 1000) { clearInterval(timer); try { ws.close(); } catch (e) {} } }, 3000);
+  ws.onclose = function () { clearInterval(timer); if (me.ws === ws || me.ws === null && !url0) again("Disconnected."); };
+  ws.onerror = function () {};
+}
+function validate(token) {
+  return fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } }).then(function (r) { if (!r.ok) throw new Error("expired"); return r.json(); });
+}
+
+// ---------------------------------------------------------------- overlay mode
+if (VIEW) {
+  loadFont(CFG.g.font);
+  var dbg = $("dbg"), show = Q.get("debug") === "1"; if (show) dbg.style.display = "block";
+  var say0 = function (t, k) { dbg.textContent = t; };
+  var tok = Q.get("token"), nm = (Q.get("u") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25);
+  if (tok) {
+    validate(tok).then(function (v) { startLive({ token: tok, id: v.user_id, client: v.client_id }, say0); }).catch(function () { say0("Login expired: open the alert page, log in again and copy a new link.", "bad"); dbg.style.display = "block"; });
+  } else if (nm) startLive({ name: nm }, say0);
+  else { say0("No channel: open the alert page and copy the link again.", "bad"); dbg.style.display = "block"; }
+  window.__alerts = { push: push };
+}
+
+// ---------------------------------------------------------------- editor
+if (!VIEW) (function () {
+  var saved = {}; try { saved = JSON.parse(lsGet(STORE) || "{}"); } catch (e) {}
+  var state = { name: saved.name || "", tab: "follow" };
+  var auth = null; try { auth = JSON.parse(lsGet(AUTHKEY) || "null"); } catch (e) {}
+  var cid = CLIENT_ID || lsGet(CIDKEY) || "";
+  $("redir").textContent = location.origin + "/alerts";
+  $("chName").value = state.name; $("cid").value = cid;
+  if (!CLIENT_ID) $("cidBox").style.display = "block";
+  function save() { lsSet(STORE, JSON.stringify({ name: state.name, cfg: CFG })); linkNote(); }
+  function status(msg, kind) { var s = $("status"); s.textContent = msg; s.className = kind || ""; }
+  // login return
+  if (location.hash.indexOf("access_token=") >= 0) {
+    var hp = new URLSearchParams(location.hash.slice(1)), want = lsGet("jgc-alerts-state");
+    history.replaceState(null, "", location.pathname);
+    if (hp.get("access_token") && hp.get("state") && hp.get("state") === want) {
+      validate(hp.get("access_token")).then(function (v) { auth = { token: hp.get("access_token"), login: v.login, id: v.user_id, client: v.client_id, exp: Date.now() + (v.expires_in || 0) * 1000 }; lsSet(AUTHKEY, JSON.stringify(auth)); drawAuth(); status("Logged in as " + v.login + ".", "good"); }).catch(function () { status("Login failed. Try again.", "bad"); });
+    } else status("Login was cancelled or did not match. Try again.", "bad");
+  }
+  function drawAuth() {
+    var b = $("authBox"); b.textContent = "";
+    if (auth && auth.token) {
+      var p = document.createElement("div"); p.innerHTML = '<span class="good">Logged in as <b></b></span>'; p.querySelector("b").textContent = auth.login; b.appendChild(p);
+      var days = auth.exp ? Math.max(0, Math.round((auth.exp - Date.now()) / 86400000)) : 0;
+      var n = document.createElement("div"); n.className = "note"; n.textContent = auth.exp && days <= 0 ? "Login may have expired: log in again." : "Login lasts about " + days + " more day(s)."; b.appendChild(n);
+      var o = document.createElement("button"); o.textContent = "Log out"; o.style.marginTop = "6px"; o.onclick = function () { auth = null; lsDel(AUTHKEY); stopLive(); drawAuth(); linkNote(); }; b.appendChild(o);
+    } else {
+      var l = document.createElement("button"); l.className = "twitch"; l.textContent = "Log in with Twitch"; l.onclick = login; b.appendChild(l);
+    }
+    $("tokWarn").style.display = auth ? "block" : "none"; linkNote(); drawPanel();
+  }
+  function login() {
+    cid = ($("cid").value || CLIENT_ID || "").trim().replace(/[^a-z0-9]/gi, "");
+    if (!cid) { $("cidBox").style.display = "block"; status("Paste your Twitch Client ID first (steps below).", "bad"); return; }
+    if (!CLIENT_ID) lsSet(CIDKEY, cid);
+    var st = Math.random().toString(36).slice(2) + Date.now().toString(36); lsSet("jgc-alerts-state", st);
+    location.href = "https://id.twitch.tv/oauth2/authorize?client_id=" + encodeURIComponent(cid) + "&redirect_uri=" + encodeURIComponent(location.origin + "/alerts") + "&response_type=token&scope=" + encodeURIComponent(SCOPES) + "&state=" + st;
+  }
+  function linkNote() { $("copyLink").disabled = !(auth && auth.token) && !state.name; }
+  function makeLink() {
+    var p = ["view=1"]; if (auth && auth.token) p.push("token=" + encodeURIComponent(auth.token)); else p.push("u=" + encodeURIComponent(state.name.toLowerCase()));
+    p.push("c=" + b64enc(CFG)); return location.origin + "/alerts?" + p.join("&");
+  }
+  $("chName").oninput = function () { state.name = this.value.trim().replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 25); save(); };
+  $("copyLink").onclick = function () {
+    var l = makeLink(), done = function () { $("copyLink").textContent = "Copied!"; setTimeout(function () { $("copyLink").textContent = "Copy alert box link"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(done, function () { prompt("Copy this link:", l); }); else prompt("Copy this link:", l);
+  };
+  $("listen").onclick = function () {
+    if (live) { stopLive(); this.textContent = "Listen live (test connection)"; status("", ""); return; }
+    if (auth && auth.token) { this.textContent = "Stop listening"; validate(auth.token).then(function (v) { startLive({ token: auth.token, id: v.user_id, client: v.client_id }, status); }).catch(function () { status("Your Twitch login expired. Log in again.", "bad"); $("listen").textContent = "Listen live (test connection)"; }); }
+    else if (state.name) { this.textContent = "Stop listening"; startLive({ name: state.name }, status); }
+    else status("Type your Twitch name or log in first.", "bad");
+  };
+  // tabs + panel
+  function drawTabs() {
+    var t = $("tabs"); t.textContent = "";
+    TYPES.forEach(function (x) { var b = document.createElement("button"); b.className = state.tab === x.id ? "on" : ""; b.textContent = x.icon + " " + x.label; b.onclick = function () { state.tab = x.id; drawTabs(); drawPanel(); }; t.appendChild(b); });
+  }
+  function field(parent, label, input) { var l = document.createElement("label"); l.textContent = label; parent.appendChild(l); parent.appendChild(input); return input; }
+  function drawPanel() {
+    var T = TYPES.filter(function (x) { return x.id === state.tab; })[0], c = CFG.t[T.id], p = $("panel"); p.textContent = "";
+    function mk(tag, props) { var e = document.createElement(tag); for (var k in props) e[k] = props[k]; return e; }
+    function chk(label, key) { var w = mk("label", { className: "chk" }), i = mk("input", { type: "checkbox", checked: !!c[key] }); i.onchange = function () { c[key] = i.checked; save(); }; w.appendChild(i); w.appendChild(document.createTextNode(" " + label)); p.appendChild(w); return w; }
+    var on = chk("Show this alert", "on");
+    if (T.login) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = "needs login"; on.appendChild(tg); if (!(auth && auth.token)) { var w = document.createElement("div"); w.className = "warn"; w.textContent = "This alert only works when you log in with Twitch (name-only mode can't see it)."; p.appendChild(w); } }
+    var tpl = field(p, "Text. You can use " + T.vars, mk("input", { type: "text", value: c.tpl, maxLength: 160 })); tpl.oninput = function () { c.tpl = tpl.value; save(); };
+    if (T.msg) chk("Show the viewer's message under the text", "msg");
+    if (T.min) { var mn = field(p, T.min, mk("input", { type: "number", min: 0, value: c.min })); mn.oninput = function () { c.min = num(mn.value, 0, 1000000, 0); save(); }; }
+    var r = mk("div", { className: "row2" }); p.appendChild(r);
+    var d1 = mk("div"), d2 = mk("div"); r.appendChild(d1); r.appendChild(d2);
+    var du = field(d1, "Seconds on screen", mk("input", { type: "number", min: 2, max: 60, value: c.dur })); du.oninput = function () { c.dur = num(du.value, 2, 60, 6); save(); };
+    var an = mk("select"); ANIMS.forEach(function (a) { var o = mk("option", { value: a[0], textContent: a[1] }); if (a[0] === c.anim) o.selected = true; an.appendChild(o); }); field(d2, "Animation", an); an.onchange = function () { c.anim = an.value; save(); };
+    var im = field(p, "Picture or GIF link (https, optional)", mk("input", { type: "url", value: c.img, placeholder: "https://…/my-alert.gif" })); im.onchange = function () { c.img = url(im.value); im.value = c.img; save(); };
+    var sn = field(p, "Sound link (https .mp3/.ogg/.wav, optional)", mk("input", { type: "url", value: c.snd, placeholder: "https://…/sound.mp3" })); sn.onchange = function () { c.snd = url(sn.value); sn.value = c.snd; save(); };
+    chk("Play a built-in chime when there is no sound link", "chime");
+    var vo = field(p, "Volume", mk("input", { type: "range", min: 0, max: 100, value: c.vol })); vo.oninput = function () { c.vol = num(vo.value, 0, 100, 60); save(); };
+    var n = mk("div", { className: "note", textContent: "Tip: host your picture or sound anywhere that gives a direct https link (for example Discord, Imgur or your own site)." }); p.appendChild(n);
+  }
+  function drawTests() { var t = $("tests"); TYPES.forEach(function (x) { var b = document.createElement("button"); b.textContent = "Test " + x.label.toLowerCase(); b.onclick = function () { push(x.id, SAMPLE[x.id]); }; t.appendChild(b); }); }
+  // global controls
+  var gf = $("g_font"); Object.keys(FONTS).forEach(function (f) { var o = document.createElement("option"); o.value = o.textContent = f; gf.appendChild(o); });
+  function syncG() { var g = CFG.g; gf.value = g.font; $("g_pos").value = g.pos; $("g_size").value = g.size; $("g_tcolor").value = g.tcolor; $("g_hcolor").value = g.hcolor; $("g_img").value = g.img; $("g_shadow").checked = g.shadow; }
+  gf.onchange = function () { CFG.g.font = gf.value; loadFont(gf.value); save(); };
+  $("g_pos").onchange = function () { CFG.g.pos = this.value; save(); };
+  $("g_size").oninput = function () { CFG.g.size = num(this.value, 12, 120, 40); save(); };
+  $("g_img").oninput = function () { CFG.g.img = num(this.value, 40, 500, 160); save(); };
+  $("g_tcolor").oninput = function () { CFG.g.tcolor = hex(this.value, "#ffffff"); save(); };
+  $("g_hcolor").oninput = function () { CFG.g.hcolor = hex(this.value, "#b98cff"); save(); };
+  $("g_shadow").onchange = function () { CFG.g.shadow = this.checked; save(); };
+  $("reset").onclick = function () { if (confirm("Reset all alert settings?")) { CFG = defaults(); save(); syncG(); drawPanel(); } };
+  $("cid").onchange = function () { cid = this.value.trim().replace(/[^a-z0-9]/gi, ""); this.value = cid; if (!CLIENT_ID) lsSet(CIDKEY, cid); };
+  syncG(); drawTabs(); drawTests(); drawAuth(); loadFont(CFG.g.font);
+  window.__alerts = { push: push, parseIrc: parseIrc, fromIrc: fromIrc, fromEventSub: fromEventSub, cfg: function () { return CFG; }, link: makeLink };
+})();
+</script>
+</body>
+</html>
