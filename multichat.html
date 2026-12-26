@@ -263,13 +263,6 @@
     <option value="none">Off</option>
   </select>
   </details>
-  <div id="dl" style="display:none">
-    <h2>Download the app</h2>
-    <p class="dlnote">Run it on your own computer. Kick and TikTok usually work better this way than on the website.</p>
-    <div class="dlbtns">
-      <a class="dlbtn" href="/download/JustGamingChat-Windows.zip" download>Download for Windows</a>
-      <a class="dlbtn" href="/download/JustGamingChat-Mac.zip" download>Download for Mac</a>
-    </div>
     <p class="beta"><b>Beta:</b> JustGamingChat is still in beta, so some things may not work or may change. If something breaks, try the website version, or check back for an update.</p>
     <p class="dlnote">Needs <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">Node.js</a> (free) installed. Unzip, then double-click <b>start.bat</b> on Windows or <b>start.command</b> on Mac.</p>
   </div>
@@ -285,7 +278,7 @@
     <h3>Can I change how the chat box looks?</h3>
     <p>You can change the size, font, text color, background color and opacity, text shadow and outline, message animations, left, center or right alignment, newest message on top or bottom, and make messages fade out after a time you choose.</p>
     <h3>Is it free?</h3>
-    <p>Yes, it is free. There is also a Windows and Mac download if you would rather run it on your own computer.</p>
+    <p>Yes, it is free.</p>
   </section>
   <div class="credit"><a href="/alerts">Alert box</a> · <a href="/about">About</a> · <a href="/updates">Updates</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></div>
   <div class="credit">Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></div>
@@ -1828,7 +1821,7 @@ function boot() {
     urlBox.textContent = "Overlay URL (use as an OBS browser source): " + url;
     return url;
   }
-  detectServer().then(function (ok) { document.getElementById("noserver").style.display = ok ? "none" : "block"; document.getElementById("dl").style.display = SITE_PUBLIC ? "block" : "none"; build(); });
+  detectServer().then(function (ok) { document.getElementById("noserver").style.display = ok ? "none" : "block"; build(); });
   inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build); inEm.addEventListener("input", build); inA.addEventListener("change", build);
   Array.prototype.forEach.call(document.querySelectorAll(".plogo"), function (n) { n.innerHTML = LOGOS[n.getAttribute("data-p")]; });   // static trusted SVG
   var copyBtn = document.getElementById("copy"), copyT = null;

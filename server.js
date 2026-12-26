@@ -662,7 +662,6 @@ const SITE_PAGES = {
 <li>Shows Twitch subs, gifted subs and raids, and YouTube Super Chats and memberships.</li>
 <li>Lets you change the size, font, colors, background, animations, alignment and more, and remembers your choices.</li>
 <li>Removes messages a moderator deletes, with a short animation.</li>
-<li>Also available as a Windows and Mac download that runs on your own computer.</li>
 </ul>
 <h2>Who made it</h2>
 <p>JustGamingChat was made by <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">JustGamingNow12</a>. It is a hobby project and it is still growing, so some things can break. If something does, tell the maker through the channel link.</p>
@@ -723,7 +722,6 @@ const SITE_PAGES = {
 <li>Twitch subs, gifted subs and raids. YouTube Super Chats, Super Stickers and memberships.</li>
 <li>YouTube channel lookup is faster and more reliable, and finds the right live stream.</li>
 <li>7TV emotes for YouTube, Kick and TikTok chat.</li>
-<li>Windows and Mac desktop app (beta).</li>
 </ul>
 <p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/">Back to the chat box</a></p>`],
   "/terms": ["Terms of Service", "The rules for using JustGamingChat.", `
@@ -744,8 +742,6 @@ const SITE_PAGES = {
 <p>The site is not affiliated with or endorsed by Twitch, YouTube, Google, Kick, TikTok or 7TV. Their names and logos belong to their owners.</p>
 <h2>Limit of liability</h2>
 <p>To the fullest extent the law allows, the maker of the site is not liable for any loss or damage that comes from using it or from it not working, including problems on your stream. Using the site is at your own risk.</p>
-<h2>Software downloads</h2>
-<p>The Windows and Mac downloads are beta software. They run on your own computer, and you use them at your own risk.</p>
 <h2>Changes and contact</h2>
 <p>We may change these terms, and the date above will change when we do. Using the site after a change means you accept the new terms. Questions: contact JustGamingNow12 through <a href="${SITE_CONTACT}" target="_blank" rel="noopener noreferrer">his YouTube channel</a>.</p>
 <p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/">Back to the chat box</a></p>`]
@@ -810,7 +806,7 @@ const server = http.createServer(async (req, res) => {
       try { const b = fs.readFileSync(path.join(__dirname, STATIC[u.pathname][1])); res.writeHead(200, { "Content-Type": STATIC[u.pathname][0], "Cache-Control": "public, max-age=86400" }); return res.end(b); }
       catch (e) { return json(404, { error: "not found" }); }
     }
-    if (DOWNLOADS[u.pathname]) {
+    if (false && DOWNLOADS[u.pathname]) {   // website downloads are switched off
       try { const z = downloadZip(u.pathname); res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": z.length, "Content-Disposition": 'attachment; filename="' + u.pathname.split("/").pop() + '"', "Cache-Control": "public, max-age=300" }); return res.end(z); }
       catch (e) { return json(404, { error: "download not available" }); }
     }
