@@ -169,3 +169,10 @@ To enable "Log in with Twitch" on your own site: register an app at dev.twitch.t
 OAuth Redirect URL: https://YOUR-SITE/alerts) and set the TWITCH_CLIENT_ID environment variable on Render (or paste
 the Client ID into the page, it is remembered in that browser). The login token is only kept in the streamer's
 browser and OBS link; the server never sees it.
+
+Text to speech
+--------------
+Menu: "Read chat out loud". Link options: tts=1, ttsv=Brian (voice), ttsvol=0-100, ttsrate=70-160 (100 = normal),
+ttsn=0 (do not say the name), ttsc=0 (read commands and bots too), ttsq=1-20 (messages allowed to wait, default 4;
+older ones are dropped so it never falls far behind). Uses the StreamElements voice service; if it is unreachable
+the computer's own voice is used. In OBS it plays by itself; in a normal browser tab click the page once.

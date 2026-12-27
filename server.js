@@ -650,7 +650,7 @@ function downloadZip(pathname) {
 
 
 // ------------------------------------------------------------------ About / Privacy / Terms pages
-const SITE_UPDATED = "December 26, 2026";
+const SITE_UPDATED = "December 27, 2026";
 const SITE_CONTACT = "https://www.youtube.com/@Justgamingnow12";
 const SITE_PAGES = {
   "/about": ["About JustGamingChat", "Free multi chat box for streamers: Twitch, YouTube, Kick and TikTok chat in one OBS overlay.", `
@@ -689,6 +689,8 @@ const SITE_PAGES = {
 <p>The site saves your menu choices and some downloaded lists (emote, badge and name-paint data) in your browser's local storage so it loads faster next time. You can clear this at any time with "Reset all saved settings" in the menu or by clearing your browser's site data. The site does not set cookies of its own.</p>
 <h2>Other services your chat uses</h2>
 <p>To show chat, your browser or our server connects to other services: Twitch, YouTube, Kick, TikTok, 7TV (7tv.io), ivr.fi, and Google Fonts if you pick one of the Google fonts. Twitch and Kick chat connects straight from your browser, so those services see your IP address as with any website. YouTube and TikTok chat is read by our server and passed on to you. Each of those services has its own privacy policy, and we do not control them.</p>
+<h2>Text to speech</h2>
+<p>If you turn on "Read chat out loud", the text of each chat message that is read (and the sender's name, if you chose that) is sent from your browser to the StreamElements text-to-speech service to be turned into audio. If that service is unavailable, your device's own built-in voice is used instead. Nothing is sent when text to speech is off.</p>
 <h2>Twitch alert box and login</h2>
 <p>If you use the alert box and choose "Log in with Twitch", Twitch sends a login token to your browser (read-only permissions for followers, subscriptions, bits and channel point redeems). The token is kept in your browser's local storage and, if you copy the alert box link, inside that link. Our server never receives or stores it. Your browser talks to Twitch directly to receive your alerts. Log out on the alert page to remove it from your browser, and revoke access at any time in your Twitch account settings under Connections.</p>
 <h2>Children</h2>
@@ -699,6 +701,11 @@ const SITE_PAGES = {
   "/updates": ["Updates", "What's new in JustGamingChat: new features and fixes.", `
 <h1>Updates</h1>
 <p>What is new in JustGamingChat. Newest first. The site is in beta, so things change often.</p>
+<h2>December 27, 2026</h2>
+<ul>
+<li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
+<li>The download option was removed from the website.</li>
+</ul>
 <h2>December 26, 2026</h2>
 <ul>
 <li>New Twitch Alert Box at /alerts: follows, subs, gifted subs, bits, raids and channel point redeems, with customizable text, pictures, sounds and animations, test buttons, and a browser source link for OBS.</li>
