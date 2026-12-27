@@ -691,6 +691,8 @@ const SITE_PAGES = {
 <p>To show chat, your browser or our server connects to other services: Twitch, YouTube, Kick, TikTok, 7TV (7tv.io), ivr.fi, and Google Fonts if you pick one of the Google fonts. Twitch and Kick chat connects straight from your browser, so those services see your IP address as with any website. YouTube and TikTok chat is read by our server and passed on to you. Each of those services has its own privacy policy, and we do not control them.</p>
 <h2>Text to speech</h2>
 <p>If you turn on "Read chat out loud", the text of each chat message that is read (and the sender's name, if you chose that) is sent from your browser to the StreamElements text-to-speech service to be turned into audio. If that service is unavailable, your device's own built-in voice is used instead. Nothing is sent when text to speech is off.</p>
+<h2>Human check (reCAPTCHA)</h2>
+<p>When you first open the site, you may be asked to pass a Google reCAPTCHA check to keep out bots. reCAPTCHA is run by Google; it may use cookies and collect information such as your IP address and how you interact with the page, and it is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>. After you pass, your browser remembers it for 30 days. Chat overlay links used in OBS are not checked.</p>
 <h2>Twitch alert box and login</h2>
 <p>If you use the alert box and choose "Log in with Twitch", Twitch sends a login token to your browser (read-only permissions for followers, subscriptions, bits and channel point redeems). The token is kept in your browser's local storage and, if you copy the alert box link, inside that link. Our server never receives or stores it. Your browser talks to Twitch directly to receive your alerts. Log out on the alert page to remove it from your browser, and revoke access at any time in your Twitch account settings under Connections.</p>
 <h2>Children</h2>
@@ -703,6 +705,7 @@ const SITE_PAGES = {
 <p>What is new in JustGamingChat. Newest first. The site is in beta, so things change often.</p>
 <h2>December 27, 2026</h2>
 <ul>
+<li>A reCAPTCHA check when you first open the website (not for OBS overlay links).</li>
 <li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
 <li>The download option was removed from the website.</li>
 </ul>
@@ -769,6 +772,8 @@ function sitePage(pathname, origin) {
     '<footer>Made by <a href="' + SITE_CONTACT + '" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></footer></main></body></html>';
   return (SITE_PAGE_CACHE[key] = Buffer.from(html));
 }
+const RECAPTCHA_SITE = String(process.env.RECAPTCHA_SITE_KEY || "6LcenFIuAAAAAPkf8oziTF9Mb2QAp857q619OFH_").replace(/[^\w-]/g, ""), RECAPTCHA_SECRET = String(process.env.RECAPTCHA_SECRET_KEY || "").trim();
+const GATE_JS = '(function () {\n  var KEY = "__SITEKEY__", PASS = "jgc-human-v1", DAYS = 30;\n  if (!KEY) return;\n  var q = new URLSearchParams(location.search);\n  if (q.get("view") === "1" || q.get("twitch") || q.get("kick") || q.get("tiktok") || q.get("yt")) return;   // overlays (OBS) are never gated\n  try { if (Number(localStorage.getItem(PASS)) > Date.now()) return; } catch (e) {}\n  var box = document.createElement("div");\n  box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(8,8,14,.96);display:flex;align-items:center;justify-content:center;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#eee");\n  var card = document.createElement("div");\n  card.setAttribute("style", "background:#171722;border:1px solid #3a3a48;border-radius:14px;padding:26px;max-width:360px;text-align:center");\n  var h = document.createElement("div"); h.textContent = "Quick check before you continue"; h.setAttribute("style", "font-size:19px;font-weight:700;margin-bottom:6px");\n  var p = document.createElement("div"); p.textContent = "Please confirm you are not a robot."; p.setAttribute("style", "opacity:.8;margin-bottom:16px");\n  var w = document.createElement("div"); w.setAttribute("style", "display:flex;justify-content:center;min-height:78px");\n  var msg = document.createElement("div"); msg.setAttribute("style", "margin-top:12px;font-size:13px;color:#ff8a8a;min-height:18px");\n  card.appendChild(h); card.appendChild(p); card.appendChild(w); card.appendChild(msg); box.appendChild(card);\n  function open() { (document.body || document.documentElement).appendChild(box); document.documentElement.style.overflow = "hidden"; }\n  function done() { box.remove(); document.documentElement.style.overflow = ""; }\n  window.__jgcCaptcha = function () {\n    try {\n      grecaptcha.render(w, { sitekey: KEY, theme: "dark", callback: function (tok) {\n        msg.textContent = "";\n        fetch("/api/captcha", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok }) })\n          .then(function (r) { return r.json(); })\n          .then(function (d) { if (d && d.ok) { try { localStorage.setItem(PASS, String(Date.now() + DAYS * 864e5)); } catch (e) {} done(); } else { msg.textContent = "That did not work. Please try again."; grecaptcha.reset(); } })\n          .catch(function () { msg.textContent = "Could not reach the site. Please try again."; grecaptcha.reset(); });\n      }, "expired-callback": function () { msg.textContent = "Expired. Please tick the box again."; } });\n    } catch (e) { msg.textContent = "The check could not load. Please reload the page."; }\n  };\n  var s = document.createElement("script"); s.src = "https://www.google.com/recaptcha/api.js?onload=__jgcCaptcha&render=explicit"; s.async = true; s.defer = true;\n  s.onerror = function () { msg.textContent = "The check could not load. Turn off ad/privacy blockers for this site and reload."; };\n  if (document.body) { open(); document.head.appendChild(s); } else document.addEventListener("DOMContentLoaded", function () { open(); document.head.appendChild(s); });\n})();\n';
 // ------------------------------------------------------------------ HTTP
 const PAGE = path.join(__dirname, "multichat.html");
 let pageCache = {};
@@ -841,6 +846,25 @@ const server = http.createServer(async (req, res) => {
       if (gz) hdr["Content-Encoding"] = "gzip";
       res.writeHead(200, hdr);
       return res.end(gz ? pageCache[origin].gz : pageCache[origin].raw);
+    }
+    if (u.pathname === "/gate.js") {                       // human check (reCAPTCHA); empty when no keys are configured
+      const sk = RECAPTCHA_SITE && RECAPTCHA_SECRET ? RECAPTCHA_SITE : "";
+      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+      return res.end(GATE_JS.split("__SITEKEY__").join(sk));
+    }
+    if (u.pathname === "/api/captcha" && req.method === "POST") {
+      if (!RECAPTCHA_SITE || !RECAPTCHA_SECRET) return json(200, { ok: true });
+      if (!admitLookup(req, res)) return;
+      let body = ""; req.on("data", (c) => { body += c; if (body.length > 20000) req.destroy(); });
+      req.on("end", async () => {
+        try {
+          const tok = String(JSON.parse(body).token || "").slice(0, 4000);
+          const r = await fetch(process.env.RECAPTCHA_VERIFY_URL || "https://www.google.com/recaptcha/api/siteverify", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "secret=" + encodeURIComponent(RECAPTCHA_SECRET) + "&response=" + encodeURIComponent(tok) + "&remoteip=" + encodeURIComponent(clientIp(req)) });
+          const d = await r.json(); json(200, { ok: !!d.success });
+        } catch (e) { json(200, { ok: false }); }
+      });
+      return;
     }
     if (u.pathname === "/alerts" || u.pathname === "/alerts.html") {       // Twitch alert box (page + overlay)
       const origin = originOf(req), key = "alerts|" + origin;

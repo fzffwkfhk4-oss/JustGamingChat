@@ -176,3 +176,10 @@ Menu: "Read chat out loud". Link options: tts=1, ttsv=Brian (voice), ttsvol=0-10
 ttsn=0 (do not say the name), ttsc=0 (read commands and bots too), ttsq=1-20 (messages allowed to wait, default 4;
 older ones are dropped so it never falls far behind). Uses the StreamElements voice service; if it is unreachable
 the computer's own voice is used. In OBS it plays by itself; in a normal browser tab click the page once.
+
+Human check (reCAPTCHA)
+-----------------------
+Optional. Create a reCAPTCHA v2 "I'm not a robot" checkbox key at google.com/recaptcha/admin (add your site's domain),
+then set RECAPTCHA_SITE_KEY (public) and RECAPTCHA_SECRET_KEY (secret) as environment variables on Render.
+Without both, no check is shown. The check shows once per browser (remembered 30 days) on the main page and the alert
+page editor. OBS overlay links (?twitch=..., ?view=1) are never checked.

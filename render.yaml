@@ -9,3 +9,7 @@ services:
         value: "1"
       - key: TWITCH_CLIENT_ID
         value: "7hghof0t80wxqq10fy6icck6m94gsb"
+      - key: RECAPTCHA_SITE_KEY
+        value: "6LcenFIuAAAAAPkf8oziTF9Mb2QAp857q619OFH_"
+      - key: RECAPTCHA_SECRET_KEY
+        sync: false
