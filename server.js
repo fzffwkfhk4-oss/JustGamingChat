@@ -635,8 +635,8 @@ function makeZip(files) {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cdb.length, 12); end.writeUInt32LE(off, 16);
   return Buffer.concat([...parts, cdb, end]);
 }
-const DOWNLOADS = { "/download/JustGamingChat-Windows.zip": ["server.js", "multichat.html", "alerts.html", "favicon.svg", "package.json", "README.txt", "start.bat"],
-                    "/download/JustGamingChat-Mac.zip": ["server.js", "multichat.html", "alerts.html", "favicon.svg", "package.json", "README.txt", "start.command", "start.sh"] };
+const DOWNLOADS = { "/download/JustGamingChat-Windows.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.bat"],
+                    "/download/JustGamingChat-Mac.zip": ["server.js", "multichat.html", "favicon.svg", "package.json", "README.txt", "start.command", "start.sh"] };
 const zipCache = {};
 function downloadZip(pathname) {
   if (zipCache[pathname]) return zipCache[pathname];
@@ -693,8 +693,6 @@ const SITE_PAGES = {
 <p>If you turn on "Read chat out loud", the text of each chat message that is read (and the sender's name, if you chose that) is sent from your browser to the StreamElements text-to-speech service to be turned into audio. If that service is unavailable, your device's own built-in voice is used instead. Nothing is sent when text to speech is off.</p>
 <h2>Human check (reCAPTCHA)</h2>
 <p>When you press the button to copy your chat or alert link, you may be asked to pass a Google reCAPTCHA check to keep out bots. reCAPTCHA is run by Google; it may use cookies and collect information such as your IP address and how you interact with the page, and it is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>. After you pass, your browser remembers it for 30 days. Chat overlay links used in OBS are not checked.</p>
-<h2>Twitch alert box and login</h2>
-<p>If you use the alert box and choose "Log in with Twitch", Twitch sends a login token to your browser (read-only permissions for followers, subscriptions, bits and channel point redeems). The token is kept in your browser's local storage and, if you copy the alert box link, inside that link. Our server never receives or stores it. Your browser talks to Twitch directly to receive your alerts. Log out on the alert page to remove it from your browser, and revoke access at any time in your Twitch account settings under Connections.</p>
 <h2>Children</h2>
 <p>The site is not meant for children under 13 and does not ask for personal information.</p>
 <h2>Changes and contact</h2>
@@ -707,13 +705,14 @@ const SITE_PAGES = {
 <ul>
 <li>Simplified setup: three ready-made styles (Smooth Butter, Clean, Fade) instead of lots of options, with a live preview. Size, font and platform logos can still be changed.</li>
 <li>The reCAPTCHA check now happens when you press the copy button ("Verify to copy"), not when you open the site. OBS overlay links are never checked.</li>
+<li>Removed the loading screen: chat now simply appears. A small note shows only if a platform fails to connect.</li>
+<li>The Clean style now fades in as it slides in from the right.</li>
+<li>Removed the Twitch alert box.</li>
 <li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
 <li>The download option was removed from the website.</li>
 </ul>
 <h2>December 26, 2026</h2>
 <ul>
-<li>New Twitch Alert Box at /alerts: follows, subs, gifted subs, bits, raids and channel point redeems, with customizable text, pictures, sounds and animations, test buttons, and a browser source link for OBS.</li>
-<li>Works with just your Twitch name, or log in with Twitch for follows and channel point redeems.</li>
 <li>Fixed Center layout when platform logos are turned off.</li>
 </ul>
 <h2>December 24, 2026</h2>
@@ -824,7 +823,7 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return json(404, { error: "download not available" }); }
     }
     if (u.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("User-agent: *\nAllow: /\nSitemap: " + originOf(req) + "/sitemap.xml\n"); }
-    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url><url><loc>' + originOf(req) + '/alerts</loc></url>' + Object.keys(SITE_PAGES).map(function (k) { return '<url><loc>' + originOf(req) + k + '</loc></url>'; }).join('') + '</urlset>\n'); }
+    if (u.pathname === "/sitemap.xml") { res.writeHead(200, { "Content-Type": "application/xml" }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + originOf(req) + '/</loc></url>' + Object.keys(SITE_PAGES).map(function (k) { return '<url><loc>' + originOf(req) + k + '</loc></url>'; }).join('') + '</urlset>\n'); }
     const sp = u.pathname.replace(/\.html$/, "").replace(/\/$/, "");
     if (SITE_PAGES[sp] && u.pathname !== "/") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" }); return res.end(sitePage(sp, originOf(req))); }
     if (/^\/google[0-9a-f]{16}\.html$/.test(u.pathname)) {       // Google Search Console ownership file
@@ -866,16 +865,6 @@ const server = http.createServer(async (req, res) => {
         } catch (e) { json(200, { ok: false }); }
       });
       return;
-    }
-    if (u.pathname === "/alerts" || u.pathname === "/alerts.html") {       // Twitch alert box (page + overlay)
-      const origin = originOf(req), key = "alerts|" + origin;
-      if (!SITE_PAGE_CACHE[key]) {
-        const cid = String(process.env.TWITCH_CLIENT_ID || "7hghof0t80wxqq10fy6icck6m94gsb").replace(/[^A-Za-z0-9]/g, "");
-        SITE_PAGE_CACHE[key] = Buffer.from(fs.readFileSync(path.join(__dirname, "alerts.html"), "utf8").split("__ORIGIN__").join(origin).split("__CLIENT_ID__").join(cid));
-      }
-      const hdr = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer" };
-      if (u.search || u.hash) hdr["X-Robots-Tag"] = "noindex";
-      res.writeHead(200, hdr); return res.end(SITE_PAGE_CACHE[key]);
     }
     if (u.pathname === "/api/diag") {          // open this in a browser to see what YouTube / Kick answer to THIS server
       const out = { public: PUBLIC, node: process.version };

@@ -108,6 +108,7 @@
   /* ---- connect screen ---- */
   #connect { display: none; position: fixed; inset: 0; z-index: 50; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 16px; text-align: center; color: #fff; pointer-events: none; transition: opacity .7s ease; text-shadow: 0 1px 4px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.6); }
   #connect.on { display: flex; }
+  .fnote { position: fixed; left: 8px; bottom: 6px; z-index: 40; font-size: 13px; color: #ffb4b4; text-shadow: 0 1px 4px #000, 0 0 8px #000; pointer-events: none; max-width: 94vw; }
   #connect.fade { opacity: 0; }
   body.booting #list { visibility: hidden; }
   .ci svg { display: block; overflow: visible; width: 100%; height: 100%; }
@@ -171,13 +172,13 @@
   @keyframes chat-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes chat-pop { from { opacity: 0; transform: scale(.6); transform-origin: left center; } to { opacity: 1; transform: none; } }
   @keyframes chat-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  @keyframes chat-right { from { opacity: 0; transform: translateX(100vw); } 35% { opacity: 1; } to { opacity: 1; transform: none; } } /* starts at the far right edge */
+  @keyframes chat-right { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: none; } } /* fades in while sliding in from the right */
   @keyframes chat-bounce { 0% { opacity: 0; transform: translateY(30px); } 55% { opacity: 1; transform: translateY(-6px); } 100% { transform: none; } }
   body[data-anim="slide"]  .row { animation: chat-in .35s ease-out; }      /* default */
   body[data-anim="fade"]   .row { animation: chat-fade .4s ease-out; }
   body[data-anim="pop"]    .row { animation: chat-pop .3s cubic-bezier(.2,1.4,.5,1); }
   body[data-anim="up"]     .row { animation: chat-up .35s ease-out; }
-  body[data-anim="right"]  .row { animation: chat-right .26s cubic-bezier(.2,.8,.2,1); }
+  body[data-anim="right"]  .row { animation: chat-right .5s cubic-bezier(.2,.7,.2,1); }
   body[data-anim="bounce"] .row { animation: chat-bounce .5s ease-out; }
   body[data-anim] .row { animation-fill-mode: backwards; }          /* rows released in the same instant wait their turn invisibly */
   body[data-anim] .row.fast { animation-duration: .18s; }            /* chat flying by: shorter animations so each one still reads */
@@ -280,7 +281,7 @@
     <h3>Is it free?</h3>
     <p>Yes, it is free.</p>
   </section>
-  <div class="credit"><a href="/alerts">Alert box</a> · <a href="/about">About</a> · <a href="/updates">Updates</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></div>
+  <div class="credit"><a href="/about">About</a> · <a href="/updates">Updates</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></div>
   <div class="credit">Made by <a href="https://www.youtube.com/@Justgamingnow12" target="_blank" rel="noopener noreferrer">JustGamingNow12</a></div>
 </div>
 
@@ -1637,6 +1638,17 @@ function startChat(opts) {
     if (s.state === "error") errCount[sk] = (errCount[sk] || 0) + 1; else if (s.state === "connected") errCount[sk] = 0;
     statuses[sk] = s;
     if (cs.on && !cs.timer && !cs.done) cs.timer = setTimeout(evaluate, 60);
+    if (!cs.on) showNote();
+  }
+  // No loading screen. Only when a platform really fails (after its retries) a small note appears, and it goes
+  // away by itself as soon as that platform connects.
+  var noteBox = null;
+  function showNote() {
+    var lines = [];
+    usedPlats.forEach(function (pl) { var r = platState(pl); if (r.state === "bad") lines.push(PLAT_NAMES[pl] + ": " + (r.detail || "could not connect")); });
+    if (!lines.length) { if (noteBox) { noteBox.remove(); noteBox = null; } return; }
+    if (!noteBox) { noteBox = el("div", "fnote"); document.body.appendChild(noteBox); }
+    noteBox.textContent = lines.join("  ·  ");
   }
   if (cs.on) cs.timer = setTimeout(evaluate, 400);
   // ---------- moderator deletions ----------
@@ -1771,7 +1783,7 @@ function boot() {
     bgo: Math.min(100, Math.max(0, isNaN(parseInt(q.get("bgo"), 10)) ? 100 : parseInt(q.get("bgo"), 10))),
     hold: q.has("hold") ? Math.min(5000, Math.max(0, parseInt(q.get("hold"), 10) || 0)) : 1500,
     pace: q.has("pace") ? Math.min(1000, Math.max(0, parseInt(q.get("pace"), 10) || 0)) : 100,
-    loader: q.get("loader") !== "0",
+    loader: q.get("loader") === "1",      // the big loading screen is off (loader=1 brings it back)
     look: parseLook(q),
     anim: q.has("anim") ? parseAnim(q.get("anim")) : S ? S.anim : parseAnim(null),
     demo: q.get("demo") === "1",
