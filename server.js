@@ -706,7 +706,6 @@ const SITE_PAGES = {
 <li>Simplified setup: three ready-made styles (Smooth Butter, Clean, Fade) instead of lots of options, with a live preview. Size, font and platform logos can still be changed.</li>
 <li>The reCAPTCHA check now happens when you press the copy button ("Verify to copy"), not when you open the site. OBS overlay links are never checked.</li>
 <li>Removed the loading screen: chat now simply appears. A small note shows only if a platform fails to connect.</li>
-<li>The Clean style now fades in as it slides in from the right.</li>
 <li>Removed the Twitch alert box.</li>
 <li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
 <li>The download option was removed from the website.</li>

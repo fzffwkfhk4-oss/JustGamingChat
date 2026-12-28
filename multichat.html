@@ -172,13 +172,13 @@
   @keyframes chat-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes chat-pop { from { opacity: 0; transform: scale(.6); transform-origin: left center; } to { opacity: 1; transform: none; } }
   @keyframes chat-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  @keyframes chat-right { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: none; } } /* fades in while sliding in from the right */
+  @keyframes chat-right { from { transform: translateX(100vw); } to { transform: none; } } /* slides in from the far right edge, no fade */
   @keyframes chat-bounce { 0% { opacity: 0; transform: translateY(30px); } 55% { opacity: 1; transform: translateY(-6px); } 100% { transform: none; } }
   body[data-anim="slide"]  .row { animation: chat-in .35s ease-out; }      /* default */
   body[data-anim="fade"]   .row { animation: chat-fade .4s ease-out; }
   body[data-anim="pop"]    .row { animation: chat-pop .3s cubic-bezier(.2,1.4,.5,1); }
   body[data-anim="up"]     .row { animation: chat-up .35s ease-out; }
-  body[data-anim="right"]  .row { animation: chat-right .5s cubic-bezier(.2,.7,.2,1); }
+  body[data-anim="right"]  .row { animation: chat-right .26s cubic-bezier(.2,.8,.2,1); }
   body[data-anim="bounce"] .row { animation: chat-bounce .5s ease-out; }
   body[data-anim] .row { animation-fill-mode: backwards; }          /* rows released in the same instant wait their turn invisibly */
   body[data-anim] .row.fast { animation-duration: .18s; }            /* chat flying by: shorter animations so each one still reads */
