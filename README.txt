@@ -183,3 +183,9 @@ The menu now has three ready-made styles plus size, font and platform logos:
 Old links with explicit options (anim=, align=, shadow=, fade=, bg=, ...) still work; those options just are not in
 the menu anymore, and anything you add to a link by hand overrides the style. demo=1 shows made-up messages (used
 by the menu's live preview). The human check (reCAPTCHA) now appears when you press the copy button.
+
+Emotes
+------
+"Show emotes" in the menu (emo=0 in a link turns emotes off; emote names then show as plain text). There is no separate
+7TV box any more: the Twitch channel names you type are also used as the 7TV emote source for YouTube, Kick and TikTok
+chat. Links with an explicit emotes=name1,name2 still work and take priority.

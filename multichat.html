@@ -212,7 +212,7 @@
   <p>Combine Twitch, YouTube, Kick and TikTok live chat into one feed. Fill in any of them.</p>
   <div id="noserver" style="display:none;background:#3a2a10;border:1px solid #a86;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:8px">
     The local server isn't running, so YouTube and Kick names won't work from this page. Close it, double-click <b>start.bat</b>, and use the page that opens (http://localhost:3000).</div>
-  <div class="pf"><span class="plogo" data-p="twitch"></span><span class="pcolon">:</span><input id="in-twitch" aria-label="Twitch channel names" placeholder="e.g. shroud, xqc, pokimane" autocomplete="off"></div>
+  <div class="pf"><span class="plogo" data-p="twitch"></span><span class="pcolon">:</span><input id="in-twitch" aria-label="Twitch channel names" title="Twitch channel names. Their 7TV emotes are also used for YouTube, Kick and TikTok chat." placeholder="e.g. shroud, xqc, pokimane" autocomplete="off"></div>
   <div class="pf"><span class="plogo" data-p="kick"></span><span class="pcolon">:</span><input id="in-kick" aria-label="Kick channel names" placeholder="e.g. xqc, trainwreckstv" autocomplete="off"></div>
   <div id="kick-help" style="font-size:12px;opacity:.7;margin-top:4px;word-break:break-all"></div>
   <details style="margin-top:6px;font-size:12px;opacity:.85"><summary style="cursor:pointer">Kick says "can't find" or is blocked? Use this</summary>
@@ -223,7 +223,6 @@
   </details>
   <div class="pf"><span class="plogo" data-p="tiktok"></span><span class="pcolon">:</span><input id="in-tiktok" aria-label="TikTok usernames" placeholder="e.g. @charlidamelio" autocomplete="off"></div>
   <div class="pf"><span class="plogo" data-p="youtube"></span><span class="pcolon">:</span><input id="in-yt" aria-label="YouTube channels or live links" placeholder="e.g. @ludwig or https://www.youtube.com/watch?v=..." autocomplete="off"></div>
-  <div class="pf"><span class="ptag">7TV</span><span class="pcolon">:</span><input id="in-emotes" aria-label="Twitch names whose 7TV emotes to use for YouTube, Kick and TikTok" title="7TV emotes for YouTube, Kick and TikTok chat: type a Twitch channel name whose 7TV emote set to use" placeholder="7TV emotes from a Twitch name (optional)" autocomplete="off" spellcheck="false"></div>
   <div class="err" id="err"></div>
   <div class="sect">Choose a style</div>
   <div id="styles">
@@ -235,7 +234,8 @@
   <div class="row3" id="basics">
     <div><label for="in-size">Size (%)</label><input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off"></div>
     <div><label for="in-font">Font</label><select id="in-font"></select></div>
-    <div><label class="chk" for="in-logos"><input id="in-logos" type="checkbox" checked> Platform logos</label></div>
+    <div><label class="chk" for="in-logos"><input id="in-logos" type="checkbox" checked> Platform logos</label>
+      <label class="chk" for="in-emo"><input id="in-emo" type="checkbox" checked> Show emotes</label></div>
   </div>
   <details id="custom"><summary>Text to speech (optional)</summary>
   <div>
@@ -1195,7 +1195,8 @@ function renderNotice(m) {
   if (m.parts && m.parts.length) {
     var t = el("span", "text emsg");
     applyEmotes(m.parts, m.platform === "youtube" ? "yt:" + (m.channel || "") : m.platform === "tiktok" ? "tt:" + (m.channel || "") : (m.roomId || "ch:" + m.channel)).forEach(function (p) {
-      if (p.type === "emote") { var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name; t.appendChild(img); }
+      if (p.type === "emote" && NO_EMOTES) t.appendChild(document.createTextNode(p.name));
+      else if (p.type === "emote") { var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name; t.appendChild(img); }
       else t.appendChild(document.createTextNode(p.value));
     });
     row.appendChild(t);
@@ -1218,7 +1219,8 @@ function renderRow(m) {
   var text = el("span", "text");
   var emoteKey = m.platform === "youtube" ? "yt:" + (m.channel || "") : m.platform === "tiktok" ? "tt:" + (m.channel || "") : (m.roomId || "ch:" + m.channel);
   applyEmotes(m.parts, emoteKey).forEach(function (p) {
-    if (p.type === "emote") {
+    if (p.type === "emote" && NO_EMOTES) text.appendChild(document.createTextNode(p.name));
+    else if (p.type === "emote") {
       var img = el("img", "emote"); img.decoding = "async"; img.src = p.url; img.alt = p.name; img.title = p.name;
       text.appendChild(img);
     } else text.appendChild(document.createTextNode(p.value));
@@ -1276,6 +1278,7 @@ var STYLES = {            // the three ready-made looks (?style=butter|clean|fad
   clean: { anim: "right", align: "center", fade: 0 },
   fade: { anim: "test1", align: "left", fade: 20 }
 };
+var NO_EMOTES = false;      // emo=0: show emote names as plain text instead of pictures
 var TTS_VOICES = ["Brian", "Amy", "Emma", "Geraint", "Russell", "Nicole", "Joanna", "Matthew", "Justin", "Joey", "Kendra", "Kimberly", "Salli", "Ivy"];
 var TTS_BOTS = { nightbot: 1, streamelements: 1, streamlabs: 1, moobot: 1, fossabot: 1, wizebot: 1, sery_bot: 1, soundalerts: 1, commanderroot: 1, streamlootsbot: 1 };
 var ttsQ = [], ttsBusy = false, ttsOpts = null, ttsWait = false, ttsCur = null;
@@ -1358,7 +1361,10 @@ function startChat(opts) {
   }
   var global7tv = load7tvSet("https://7tv.io/v3/emote-sets/global").then(function (o) { emoteGlobal = o; });
   // Optional: borrow the 7TV emotes of one or more Twitch channels (?emotes=name) for YouTube, Kick and TikTok chat.
-  var extra7tv = Promise.all(opts.emotes.map(function (login) {
+  NO_EMOTES = opts.noemotes;
+  // The Twitch channel names are also the 7TV emote source for YouTube, Kick and TikTok (unless ?emotes=... says otherwise).
+  var emoteSrc = opts.emotes.length ? opts.emotes : opts.twitch.slice(0, 5);
+  var extra7tv = Promise.all(emoteSrc.map(function (login) {
     var url = "https://api.ivr.fi/v2/twitch/user?login=" + encodeURIComponent(login);
     return cachedLookup(url, function () {
       return fetch(url).then(function (r) { return r.json(); }).then(function (a) { var u = Array.isArray(a) ? a[0] : a; return u && u.id ? { id: String(u.id) } : {}; }).catch(function () { return {}; });
@@ -1787,15 +1793,16 @@ function boot() {
     look: parseLook(q),
     anim: q.has("anim") ? parseAnim(q.get("anim")) : S ? S.anim : parseAnim(null),
     demo: q.get("demo") === "1",
+    noemotes: q.get("emo") === "0",
     ytbadge: (q.get("ytbadge") || "").trim()
   };
   if (opts.demo || opts.twitch.length || opts.kick.length || opts.tiktok.length || opts.yt.length) return startChat(opts);
 
   document.body.className = "setup";
-  var inT = document.getElementById("in-twitch"), inY = document.getElementById("in-yt"), inEm = document.getElementById("in-emotes");
+  var inT = document.getElementById("in-twitch"), inY = document.getElementById("in-yt");
   var inB = { value: "" };   // member-badge field removed from the menu; ?ytbadge= in a link still works
   var inSz = document.getElementById("in-size"), inTt = document.getElementById("in-tiktok");
-  var inSt = document.getElementById("in-style"), inFo = document.getElementById("in-font"), inLg = document.getElementById("in-logos"), inPb = document.getElementById("in-pvbg");
+  var inSt = document.getElementById("in-style"), inFo = document.getElementById("in-font"), inLg = document.getElementById("in-logos"), inEmo = document.getElementById("in-emo"), inPb = document.getElementById("in-pvbg");
   var pvf = document.getElementById("pvframe"), pvw = document.getElementById("pvwrap"), cards = Array.prototype.slice.call(document.querySelectorAll("#styles button"));
   var inTts = document.getElementById("in-tts"), inTv = document.getElementById("in-ttsvoice"), inTvol = document.getElementById("in-ttsvol"), inTr = document.getElementById("in-ttsrate"), inTn = document.getElementById("in-ttsname"), inTcm = document.getElementById("in-ttscmd"), inTq = document.getElementById("in-ttsq");
   function ttsShow() { document.getElementById("ttsopts").style.display = inTts.checked ? "" : "none"; }
@@ -1810,13 +1817,14 @@ function boot() {
     var sz = Math.round(parseSize(inSz.value) * 100); if (sz !== 100) p.set("size", sz);
     if (inFo.value !== "Default") p.set("font", inFo.value);
     if (!inLg.checked) p.set("logos", "0");
+    if (!inEmo.checked) p.set("emo", "0");
     return p;
   }
   var pvT = null;
   function previewBg() { var bg = inPb.value; pvw.style.background = bg === "game" ? "linear-gradient(135deg,#3b6b2a 0%,#e8d9a0 30%,#8a4b2a 55%,#f4f4f4 75%,#1c3d6e 100%)" : bg; }
   function previewUrl() { var p = lookParams(); p.set("demo", "1"); return location.href.split("?")[0].split("#")[0] + "?" + p.toString(); }
   function previewReload(now) { previewBg(); clearTimeout(pvT); pvT = setTimeout(function () { pvf.src = previewUrl(); }, now ? 0 : 250); }
-  [inSt, inFo, inLg, inSz].forEach(function (n) { n.addEventListener("change", function () { previewReload(); build(); }); n.addEventListener("input", function () { previewReload(); build(); }); });
+  [inSt, inFo, inLg, inEmo, inSz].forEach(function (n) { n.addEventListener("change", function () { previewReload(); build(); }); n.addEventListener("input", function () { previewReload(); build(); }); });
   inPb.addEventListener("change", previewBg);
   document.getElementById("replay").addEventListener("click", function () { previewReload(true); });
   styleUI(); previewReload(true);
@@ -1872,8 +1880,6 @@ function boot() {
     if (k.length) p.set("kick", k.map(function (x) { return x.slug && x.id ? x.slug + ":" + x.id : x.slug || x.id; }).join(","));
     if (tt.length) p.set("tiktok", tt.join(","));
     if (id.length) p.set("yt", id.map(function (x) { return String(x).replace(/^@/, ""); }).join(","));
-    var ex = splitChannels(inEm.value).filter(isChannelName).slice(0, 5);
-    if (ex.length && (id.length || k.length || tt.length)) p.set("emotes", ex.join(","));
     if (inB.value.trim()) p.set("ytbadge", inB.value.trim());
     lookParams().forEach(function (v, k) { p.set(k, v); });
     if (inTts.checked) {
@@ -1892,7 +1898,7 @@ function boot() {
     return url;
   }
   detectServer().then(function (ok) { document.getElementById("noserver").style.display = ok ? "none" : "block"; build(); });
-  inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build); inEm.addEventListener("input", build);
+  inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build);
   Array.prototype.forEach.call(document.querySelectorAll(".plogo"), function (n) { n.innerHTML = LOGOS[n.getAttribute("data-p")]; });   // static trusted SVG
   var copyBtn = document.getElementById("copy"), copyT = null;
   function copyText(t) {
