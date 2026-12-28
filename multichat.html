@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="JustGamingChat: all your stream chats in one overlay">
 <meta name="twitter:description" content="Combine Twitch, YouTube, Kick and TikTok chat into one OBS overlay with 7TV emotes, badges and animations.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I add the chat box to OBS?","acceptedAnswer":{"@type":"Answer","text":"Type your channel names, press Copy link, then in OBS choose Add source, Browser, and paste the link into the URL box."}},{"@type":"Question","name":"Can I show Twitch and YouTube chat together?","acceptedAnswer":{"@type":"Answer","text":"Yes. Twitch, YouTube, Kick and TikTok chat appear together in one chat box with the platform logo next to each name."}},{"@type":"Question","name":"Is JustGamingChat free?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is free, with no account needed."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I add the chat box to OBS?","acceptedAnswer":{"@type":"Answer","text":"Type your channel names, press Verify to copy (or Copy link), then in OBS choose Add source, Browser, and paste the link into the URL box."}},{"@type":"Question","name":"Can I show Twitch and YouTube chat together?","acceptedAnswer":{"@type":"Answer","text":"Yes. Twitch, YouTube, Kick and TikTok chat appear together in one chat box with the platform logo next to each name."}},{"@type":"Question","name":"Is JustGamingChat free?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is free, with no account needed."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JustGamingChat","url":"__ORIGIN__/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","description":"Live chat overlay that combines Twitch, YouTube, Kick and TikTok chat into one feed for OBS and other streaming software.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"JustGamingNow12","url":"https://www.youtube.com/@Justgamingnow12"}}</script>
 <link rel="preconnect" href="https://cdn.7tv.app" crossorigin>
 <link rel="preconnect" href="https://api.7tv.app" crossorigin>
@@ -37,6 +37,7 @@
   body.setup { background: radial-gradient(900px 600px at 12% 8%, rgba(124,92,255,.38), transparent 60%), radial-gradient(800px 600px at 92% 18%, rgba(0,200,170,.22), transparent 60%), radial-gradient(900px 700px at 50% 110%, rgba(255,80,160,.22), transparent 60%), #0d0d14; background-attachment: fixed; min-height: 100%; }
   #chat { display: none; flex-direction: column; height: 100vh; }
   body.live #chat { display: flex; }
+  body.live #about, body.live #setup { display: none !important; }
   #setup { display: none; max-width: 860px; margin: 28px auto; padding: 28px 24px 20px; background: rgba(18,18,26,.72); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   @media (max-width: 880px) { #setup { margin: 0; border-radius: 0; border-left: 0; border-right: 0; } }
   #dl { margin-top: 24px; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.04); }
@@ -76,6 +77,21 @@
   #setup .row2 > div { flex: 1; min-width: 0; }
   #setup select, #setup input[type=color] { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #1f1f28; color: #eee; font-size: 15px; height: 40px; }
   #setup select { padding: 10px; }
+  .sect { margin: 16px 0 8px; font-weight: 700; color: #cfc6ff; }
+  #styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 640px) { #styles { grid-template-columns: 1fr; } }
+  #styles button { text-align: left; background: #1b1b27; border: 2px solid #3a3a48; border-radius: 12px; padding: 12px; color: #fff; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 4px; }
+  #styles button b { font-size: 16px; }
+  #styles button span { font-size: 12.5px; opacity: .7; line-height: 1.35; }
+  #styles button:hover { border-color: #7a5cff; }
+  #styles button.on { border-color: #b04cff; background: rgba(124,92,255,.22); }
+  #basics { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 12px; margin-top: 6px; align-items: end; }
+  @media (max-width: 640px) { #basics { grid-template-columns: 1fr 1fr; } }
+  #basics label { margin-top: 0; }
+  #basics .chk { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; cursor: pointer; }
+  #basics .chk input { width: 18px; height: 18px; margin: 0; }
+  #pvwrap { height: 300px; border-radius: 12px; overflow: hidden; border: 1px solid #3a3a48; background: #18181b; }
+  #pvframe { width: 100%; height: 100%; border: 0; background: transparent; display: block; }
   #custom { margin-top: 14px; border: 1px solid #3a3a48; border-radius: 10px; padding: 0 14px; background: rgba(255,255,255,.03); }
   #custom > summary { cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 15px; color: #cfc6ff; }
   #custom[open] { padding-bottom: 14px; }
@@ -208,15 +224,20 @@
   <div class="pf"><span class="plogo" data-p="youtube"></span><span class="pcolon">:</span><input id="in-yt" aria-label="YouTube channels or live links" placeholder="e.g. @ludwig or https://www.youtube.com/watch?v=..." autocomplete="off"></div>
   <div class="pf"><span class="ptag">7TV</span><span class="pcolon">:</span><input id="in-emotes" aria-label="Twitch names whose 7TV emotes to use for YouTube, Kick and TikTok" title="7TV emotes for YouTube, Kick and TikTok chat: type a Twitch channel name whose 7TV emote set to use" placeholder="7TV emotes from a Twitch name (optional)" autocomplete="off" spellcheck="false"></div>
   <div class="err" id="err"></div>
-  <button id="copy">Copy link</button>
-  <div class="url" id="url"></div>
-  <details id="custom"><summary>Customize the look (size, font, colours, animation, extras)</summary>
-  <label for="in-size">Message size in % (100 = normal; scales text, names, logos, badges and emotes)</label>
-  <input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off">
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px" title="On: each message waits until its name colour, badges and emotes are loaded, then appears complete (adds up to 1.5 s). Off: messages appear instantly and the extras pop in when they arrive."><input id="in-fix" type="checkbox" checked style="width:auto;margin:0"> Loading Fix (load each message fully before showing it)</label>
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-del" type="checkbox" checked style="width:auto;margin:0"> Remove messages a moderator deletes (with an animation)</label>
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-events" type="checkbox" checked style="width:auto;margin:0"> Show subs, gifted subs, raids and YouTube Super Chats / memberships (not with Center alignment)</label>
-  <div style="margin-top:18px;padding-top:12px;border-top:1px solid #3a3a48">
+  <div class="sect">Choose a style</div>
+  <div id="styles">
+    <button type="button" data-style="butter"><b>Smooth Butter</b><span>Left aligned, soft shadow, smooth gliding messages</span></button>
+    <button type="button" data-style="clean"><b>Clean</b><span>Names left, messages right of the middle line, slides in from the right (no sub / raid alerts)</span></button>
+    <button type="button" data-style="fade"><b>Fade</b><span>Left aligned, chat glides up, old messages fade away</span></button>
+  </div>
+  <input id="in-style" type="hidden" value="butter">
+  <div class="row3" id="basics">
+    <div><label for="in-size">Size (%)</label><input id="in-size" type="number" min="40" max="400" step="5" value="100" autocomplete="off"></div>
+    <div><label for="in-font">Font</label><select id="in-font"></select></div>
+    <div><label class="chk" for="in-logos"><input id="in-logos" type="checkbox" checked> Platform logos</label></div>
+  </div>
+  <details id="custom"><summary>Text to speech (optional)</summary>
+  <div>
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;font-weight:700"><input id="in-tts" type="checkbox" style="width:auto;margin:0"> Read chat out loud (text to speech)</label>
     <div class="note" style="font-size:12.5px;opacity:.7;margin-top:4px">Reads Twitch, YouTube, Kick and TikTok messages. Uses the StreamElements voices (Brian by default) and falls back to your computer's own voice if that is unavailable. In OBS it plays automatically; in a normal browser tab click the page once first.</div>
     <div id="ttsopts" style="display:none">
@@ -233,68 +254,29 @@
       <div class="btns" style="margin-top:10px"><button type="button" id="tts-test">Test voice</button></div>
     </div>
   </div>
-  <label for="in-fade" style="margin-top:16px">Fade messages out after (seconds, 0 = never)</label>
-  <input id="in-fade" type="number" min="0" max="600" step="5" value="0" autocomplete="off">
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-logos" type="checkbox" checked style="width:auto;margin:0"> Show platform logos next to names</label>
-  <label>Text shadow</label>
-  <div class="row2">
-    <div><select id="in-shadow">
-      <option value="soft" selected>Soft (default)</option><option value="strong">Strong</option>
-      <option value="hard">Hard offset</option><option value="glow">Glow</option><option value="none">None</option></select></div>
-    <div><label for="in-shsize" style="margin:0 0 4px">Size (px)</label><input id="in-shsize" type="number" min="0" max="20" step="0.5" value="3"></div>
-    <div><label for="in-shcolor" style="margin:0 0 4px">Color</label><input id="in-shcolor" type="color" value="#000000"></div>
-  </div>
-  <label>Text outline</label>
-  <div class="row2">
-    <div><label for="in-olw" style="margin:0 0 4px">Width (px, 0 = none)</label><input id="in-olw" type="number" min="0" max="8" step="0.5" value="0"></div>
-    <div><label for="in-olcolor" style="margin:0 0 4px">Color</label><input id="in-olcolor" type="color" value="#000000"></div>
-  </div>
-  <label>Text and layout</label>
-  <div class="row2">
-    <div><label for="in-font" style="margin:0 0 4px">Font</label><select id="in-font"></select></div>
-    <div><label for="in-align" style="margin:0 0 4px">Alignment</label><select id="in-align"><option value="left">Left (default)</option><option value="center">Center (names left, messages right)</option><option value="right">Right</option></select></div>
-  </div>
-  <div class="row2" style="margin-top:10px">
-    <div><label for="in-dir" style="margin:0 0 4px">Newest message</label><select id="in-dir"><option value="bottom">At the bottom (default)</option><option value="top">At the top</option></select></div>
-    <div><label for="in-tc" style="margin:0 0 4px">Message text colour</label><input id="in-tc" type="color" value="#eeeeee"></div>
-  </div>
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:10px"><input id="in-tcon" type="checkbox" style="width:auto;margin:0"> Use my message text colour (names keep their own colours)</label>
-  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:1;margin-top:16px"><input id="in-bgon" type="checkbox" style="width:auto;margin:0"> Chat background colour (off = transparent, best for OBS)</label>
-  <div class="row2" id="bgrow" style="display:none">
-    <div><label for="in-bgcolor" style="margin:0 0 4px">Colour</label><input id="in-bgcolor" type="color" value="#18181b"></div>
-    <div><label for="in-bgo" style="margin:0 0 4px">Opacity (%)</label><input id="in-bgo" type="number" min="0" max="100" step="5" value="100"></div>
-  </div>
-  <label for="in-pvbg">Preview background (preview only, not saved)</label>
-  <select id="in-pvbg"><option value="#18181b">Dark</option><option value="#ffffff">White</option><option value="game">Busy (game-like)</option><option value="#2d6a3a">Green</option></select>
-  <div id="preview"></div>
-  <button type="button" class="link" id="resetmenu">Reset all saved settings</button>
-  <label for="in-anim">Entry animation for new messages</label>
-  <select id="in-anim" style="width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid #444;background:#1f1f28;color:#eee;font-size:15px">
-    <option value="slide" selected>Slide in from left (default)</option>
-    <option value="fade">Fade</option>
-    <option value="pop">Pop</option>
-    <option value="up">Slide up</option>
-    <option value="right">Slide in from right</option>
-    <option value="bounce">Bounce</option>
-    <option value="test1">Test 1 (list glides up)</option>
-    <option value="chatis">ChatIS original (smooth)</option>
-    <option value="none">Off</option>
-  </select>
   </details>
-    <p class="beta"><b>Beta:</b> JustGamingChat is still in beta, so some things may not work or may change. If something breaks, try the website version, or check back for an update.</p>
-    <p class="dlnote">Needs <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">Node.js</a> (free) installed. Unzip, then double-click <b>start.bat</b> on Windows or <b>start.command</b> on Mac.</p>
+  <div class="sect" style="margin-top:18px">What it will look like</div>
+  <div id="pvwrap">
+    <iframe id="pvframe" title="Live preview of your chat" loading="lazy"></iframe>
   </div>
+  <div class="row2" style="margin-top:8px;align-items:end">
+    <div><label for="in-pvbg" style="margin-top:0">Preview background (preview only)</label><select id="in-pvbg"><option value="#18181b">Dark</option><option value="#ffffff">White</option><option value="game">Busy (game-like)</option><option value="#2d6a3a">Green</option></select></div>
+    <div><button type="button" id="replay" style="width:100%">Replay animation</button></div>
+  </div>
+  <button id="copy">Verify to copy</button>
+  <div class="url" id="url"></div>
+  <button type="button" class="link" id="resetmenu">Reset all saved settings</button>
   <section id="about" class="about">
     <h2>A free multi chat box for streamers</h2>
     <p>JustGamingChat puts your Twitch, YouTube, Kick and TikTok live chat in one chat box you can add to OBS, Streamlabs or any streaming software as a browser source. Type your channel names, copy the link, and paste it into OBS. There is nothing to install and no account to make.</p>
     <h3>How do I add the chat box to OBS?</h3>
-    <p>Type your channel names above, press Copy link, then in OBS choose Add source, Browser, and paste the link into the URL box. Set the width and height to match where you want the chat on your stream.</p>
+    <p>Type your channel names above, press Verify to copy (or Copy link), then in OBS choose Add source, Browser, and paste the link into the URL box. Set the width and height to match where you want the chat on your stream.</p>
     <h3>Can I show Twitch and YouTube chat together?</h3>
     <p>Yes. Fill in as many platforms as you like and every message appears in one list with the platform logo next to each name. You can add several channels and several YouTube streamers at once.</p>
     <h3>Does it show 7TV emotes, badges and name colors?</h3>
     <p>Yes. It shows 7TV emotes and name paints, Twitch, YouTube and Kick badges, the colors each chatter picked, and Twitch subs, gifted subs, raids, and YouTube Super Chats and memberships.</p>
     <h3>Can I change how the chat box looks?</h3>
-    <p>You can change the size, font, text color, background color and opacity, text shadow and outline, message animations, left, center or right alignment, newest message on top or bottom, and make messages fade out after a time you choose.</p>
+    <p>Pick one of three ready-made styles (Smooth Butter, Clean or Fade) and set the size, font and whether platform logos show. The preview above shows exactly how it will look and move.</p>
     <h3>Is it free?</h3>
     <p>Yes, it is free.</p>
   </section>
@@ -1288,6 +1270,11 @@ function applyTextStyle(node, o) {   // font, alignment and message colour on th
   if (o.tcolor) { node.style.setProperty("--tc", o.tcolor); node.classList.add("tc"); } else { node.style.removeProperty("--tc"); node.classList.remove("tc"); }
 }
 // ---------- Text to speech ----------
+var STYLES = {            // the three ready-made looks (?style=butter|clean|fade)
+  butter: { anim: "chatis", align: "left", fade: 0 },
+  clean: { anim: "right", align: "center", fade: 0 },
+  fade: { anim: "test1", align: "left", fade: 20 }
+};
 var TTS_VOICES = ["Brian", "Amy", "Emma", "Geraint", "Russell", "Nicole", "Joanna", "Matthew", "Justin", "Joey", "Kendra", "Kimberly", "Salli", "Ivy"];
 var TTS_BOTS = { nightbot: 1, streamelements: 1, streamlabs: 1, moobot: 1, fossabot: 1, wizebot: 1, sery_bot: 1, soundalerts: 1, commanderroot: 1, streamlootsbot: 1 };
 var ttsQ = [], ttsBusy = false, ttsOpts = null, ttsWait = false, ttsCur = null;
@@ -1713,6 +1700,18 @@ function startChat(opts) {
       if (++misses >= 2 && !STOPPED) { stopAll(); evaluate(); }
     });
   }, 2000);
+  if (opts.demo) {              // preview mode: made-up messages, no connections (used by the menu's live preview)
+    var DEMO = [["twitch", "StreamFan", "#ff7a1a", "This is how chat will look"], ["youtube", "Viewer", "#2fc7ff", "Messages from every platform in one list"], ["kick", "KickUser", "#53fc18", "Nice play!"], ["tiktok", "TikToker", "#ff5c8a", "Hello from TikTok"],
+      ["twitch", "ModMaria", "#9146ff", "Welcome in everyone, enjoy the stream"], ["youtube", "LateNight", "#ffd23f", "This animation looks smooth"], ["kick", "ClipMaster", "#3ee6a3", "That was a crazy clutch, clip it"], ["twitch", "GG_Player", "#ff4f6d", "gg"]];
+    var dn = 0;
+    function demoMsg() {
+      var d = DEMO[dn % DEMO.length]; dn++;
+      gate({ id: "demo" + dn, timestamp: Date.now(), platform: d[0], username: d[1], color: d[2], badges: [], roomId: "demo", channel: "demo", parts: [{ type: "text", value: d[3] }] });
+    }
+    demoMsg(); setTimeout(demoMsg, 350); setTimeout(demoMsg, 700);
+    setInterval(demoMsg, 1500);
+    return;
+  }
   if (opts.twitch.length) connectTwitch(opts.twitch, h);
   // Kick by name and keyless YouTube need the local server; find out if it is there (fast, 1.5 s max).
   detectServer().then(function () {
@@ -1735,6 +1734,7 @@ function detectServer() {
 }
 function boot() {
   var q = new URLSearchParams(location.search);
+  var S = STYLES[q.get("style")] || null;
   var opts = {
     twitch: parseChannels(q.get("twitch")),
     kick: parseKick(q.get("kick")),
@@ -1758,10 +1758,10 @@ function boot() {
     ttsq: Math.min(20, Math.max(1, parseInt(q.get("ttsq"), 10) || 4)),
     dir: q.get("dir") === "top" ? "top" : "bottom",
     split: Math.min(80, Math.max(20, parseInt(q.get("split"), 10) || 50)),
-    align: /^(left|center|right|split)$/.test(q.get("align") || "") ? (q.get("align") === "split" ? "center" : q.get("align")) : "left",
+    align: /^(left|center|right|split)$/.test(q.get("align") || "") ? (q.get("align") === "split" ? "center" : q.get("align")) : S ? S.align : "left",
     font: fontName(q.get("font")),
     tcolor: validHex(q.get("tcolor")) || "",
-    fade: Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)),
+    fade: q.has("fade") ? Math.min(600, Math.max(0, parseInt(q.get("fade"), 10) || 0)) : S ? S.fade : 0,
     bg: (function () {
       var v = String(q.get("bg") || "").toLowerCase();
       if (/^[0-9a-f]{6}$/.test(v) || /^[0-9a-f]{3}$/.test(v)) v = "#" + v;
@@ -1773,71 +1773,48 @@ function boot() {
     pace: q.has("pace") ? Math.min(1000, Math.max(0, parseInt(q.get("pace"), 10) || 0)) : 100,
     loader: q.get("loader") !== "0",
     look: parseLook(q),
-    anim: parseAnim(q.get("anim")),
+    anim: q.has("anim") ? parseAnim(q.get("anim")) : S ? S.anim : parseAnim(null),
+    demo: q.get("demo") === "1",
     ytbadge: (q.get("ytbadge") || "").trim()
   };
-  if (opts.twitch.length || opts.kick.length || opts.tiktok.length || opts.yt.length) return startChat(opts);
+  if (opts.demo || opts.twitch.length || opts.kick.length || opts.tiktok.length || opts.yt.length) return startChat(opts);
 
   document.body.className = "setup";
   var inT = document.getElementById("in-twitch"), inY = document.getElementById("in-yt"), inEm = document.getElementById("in-emotes");
-  var inA = document.getElementById("in-anim"), inB = { value: "" };   // member-badge field removed from the menu; ?ytbadge= in a link still works
+  var inB = { value: "" };   // member-badge field removed from the menu; ?ytbadge= in a link still works
   var inSz = document.getElementById("in-size"), inTt = document.getElementById("in-tiktok");
-  var inSh = document.getElementById("in-shadow"), inShS = document.getElementById("in-shsize"), inShC = document.getElementById("in-shcolor");
-  var inOw = document.getElementById("in-olw"), inOc = document.getElementById("in-olcolor"), inPb = document.getElementById("in-pvbg"), pv = document.getElementById("preview");
-  function lookQuery() {           // the look settings as URL params (only what differs from the default)
-    var p = new URLSearchParams(), st = inSh.value;
-    if (st !== "soft") p.set("shadow", st);
-    var sz = parseFloat(inShS.value);
-    if (sz >= 0 && sz !== (SHADOW_DEFAULT_SIZE[st] || 0) && st !== "none") p.set("shsize", Math.min(20, sz));
-    if (validHex(inShC.value) && inShC.value.toLowerCase() !== "#000000") p.set("shcolor", inShC.value.slice(1).toLowerCase());
-    var ow = parseFloat(inOw.value);
-    if (ow > 0) { p.set("outline", Math.min(8, ow)); if (inOc.value.toLowerCase() !== "#000000") p.set("olcolor", inOc.value.slice(1).toLowerCase()); }
-    return p;
-  }
+  var inSt = document.getElementById("in-style"), inFo = document.getElementById("in-font"), inLg = document.getElementById("in-logos"), inPb = document.getElementById("in-pvbg");
+  var pvf = document.getElementById("pvframe"), pvw = document.getElementById("pvwrap"), cards = Array.prototype.slice.call(document.querySelectorAll("#styles button"));
   var inTts = document.getElementById("in-tts"), inTv = document.getElementById("in-ttsvoice"), inTvol = document.getElementById("in-ttsvol"), inTr = document.getElementById("in-ttsrate"), inTn = document.getElementById("in-ttsname"), inTcm = document.getElementById("in-ttscmd"), inTq = document.getElementById("in-ttsq");
   function ttsShow() { document.getElementById("ttsopts").style.display = inTts.checked ? "" : "none"; }
   [inTts, inTv, inTvol, inTr, inTn, inTcm, inTq].forEach(function (n) { n.addEventListener("input", function () { ttsShow(); build(); }); n.addEventListener("change", function () { ttsShow(); build(); }); });
   document.getElementById("tts-test").addEventListener("click", function () { ttsTest({ ttsv: inTv.value, ttsvol: parseInt(inTvol.value, 10), ttsrate: parseInt(inTr.value, 10) / 100, ttsname: inTn.checked }); });
-  var inLg = document.getElementById("in-logos"), inEv = document.getElementById("in-events"), inDl = document.getElementById("in-del"), inFx = document.getElementById("in-fix"), inFo = document.getElementById("in-font"), inAl = document.getElementById("in-align"), inDr = document.getElementById("in-dir"), inTc = document.getElementById("in-tc"), inTo = document.getElementById("in-tcon"), inBg = document.getElementById("in-bgon"), inBc = document.getElementById("in-bgcolor"), inBo = document.getElementById("in-bgo"), inFd = document.getElementById("in-fade");
-  inLg.addEventListener("change", function () { pv.classList.toggle("no-logos", !inLg.checked); build(); });
   Object.keys(FONTS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k === "Default" ? "Default (Roboto)" : k; inFo.appendChild(o); });
-  [inFo, inAl, inDr, inTc, inTo].forEach(function (n) { n.addEventListener("input", function () { preview(); build(); }); n.addEventListener("change", function () { preview(); build(); }); });
-  inEv.addEventListener("change", build); inDl.addEventListener("change", build); inFx.addEventListener("change", build);
-  inBg.addEventListener("change", function () { document.getElementById("bgrow").style.display = inBg.checked ? "" : "none"; build(); });
-  inBc.addEventListener("input", build); inBo.addEventListener("input", build); inFd.addEventListener("input", build);
-  var pvBuilt = false;
-  function preview() {
-    var look = parseLook(lookQuery());
-    pv.style.setProperty("--sz", "1");           // the preview always stays at normal size; the size box only changes the overlay link
-    applyLook(pv, look, 1);
-    applyTextStyle(pv, { font: inFo.value, align: inAl.value, tcolor: inTo.checked ? inTc.value : "" });
-    var bg = inPb.value;
-    pv.style.background = bg === "game" ? "linear-gradient(135deg,#3b6b2a 0%,#e8d9a0 30%,#8a4b2a 55%,#f4f4f4 75%,#1c3d6e 100%)" : bg;
-    if (!pvBuilt) {                // sample messages from each platform, one with a badge, one with a long line
-      pvBuilt = true;
-      var samples = [
-        { platform: "twitch", username: "StreamFan", color: "#ff7a1a", badges: [{ kind: "mod" }], text: "This is how chat will look" },
-        { platform: "youtube", username: "Viewer", color: "#2fc7ff", badges: [], text: "Shadow and outline preview" },
-        { platform: "kick", username: "KickUser", color: "#53fc18", badges: [{ kind: "sub", months: 3 }], text: "Light, dark and busy backgrounds" },
-        { platform: "tiktok", username: "TikToker", color: "#ffffff", badges: [], text: "White names need a shadow or outline" }
-      ];
-      samples.forEach(function (x, i) {
-        var row = renderRow({ id: "pv" + i, timestamp: i, platform: x.platform, username: x.username, color: x.color, badges: x.badges, roomId: "pv", channel: "pv", parts: [{ type: "text", value: x.text }] });
-        pv.appendChild(row);
-      });
-    }
+  function styleUI() { if (!STYLES[inSt.value]) inSt.value = "butter"; cards.forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-style") === inSt.value); }); }
+  cards.forEach(function (b) { b.addEventListener("click", function () { inSt.value = b.getAttribute("data-style"); styleUI(); inSt.dispatchEvent(new Event("change", { bubbles: true })); }); });
+  function lookParams() {         // the settings that change how the chat looks (shared by the link and the live preview)
+    var p = new URLSearchParams();
+    p.set("style", STYLES[inSt.value] ? inSt.value : "butter");
+    var sz = Math.round(parseSize(inSz.value) * 100); if (sz !== 100) p.set("size", sz);
+    if (inFo.value !== "Default") p.set("font", inFo.value);
+    if (!inLg.checked) p.set("logos", "0");
+    return p;
   }
-  [inSh, inShS, inShC, inOw, inOc, inPb].forEach(function (n) { n.addEventListener("input", function () { preview(); build(); }); n.addEventListener("change", function () { preview(); build(); }); });
-  inSh.addEventListener("change", function () { if (inSh.value in SHADOW_DEFAULT_SIZE) inShS.value = SHADOW_DEFAULT_SIZE[inSh.value]; preview(); build(); });
-  preview();
+  var pvT = null;
+  function previewBg() { var bg = inPb.value; pvw.style.background = bg === "game" ? "linear-gradient(135deg,#3b6b2a 0%,#e8d9a0 30%,#8a4b2a 55%,#f4f4f4 75%,#1c3d6e 100%)" : bg; }
+  function previewUrl() { var p = lookParams(); p.set("demo", "1"); return location.href.split("?")[0].split("#")[0] + "?" + p.toString(); }
+  function previewReload(now) { previewBg(); clearTimeout(pvT); pvT = setTimeout(function () { pvf.src = previewUrl(); }, now ? 0 : 250); }
+  [inSt, inFo, inLg, inSz].forEach(function (n) { n.addEventListener("change", function () { previewReload(); build(); }); n.addEventListener("input", function () { previewReload(); build(); }); });
+  inPb.addEventListener("change", previewBg);
+  document.getElementById("replay").addEventListener("click", function () { previewReload(true); });
+  styleUI(); previewReload(true);
   // Remember the menu: every field is saved in this browser and restored next time.
   var SAVE_KEY = "jgc-menu-v1", fields = Array.prototype.slice.call(document.querySelectorAll("#setup input[id], #setup select[id]")).filter(function (n) { return n.id !== "in-kickpaste"; });
   try {
     var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
     if (saved) {
       fields.forEach(function (n) { if (!(n.id in saved)) return; if (n.type === "checkbox") n.checked = !!saved[n.id]; else if (n.tagName !== "SELECT" || Array.prototype.some.call(n.options, function (o) { return o.value === String(saved[n.id]); })) n.value = saved[n.id]; });
-      document.getElementById("bgrow").style.display = inBg.checked ? "" : "none"; ttsShow();
-      preview(); build();
+      ttsShow(); styleUI(); previewReload(true); build();
     }
   } catch (e) { /* storage blocked or old data: start fresh */ }
   function saveMenu() { try { var o = {}; fields.forEach(function (n) { o[n.id] = n.type === "checkbox" ? n.checked : n.value; }); localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -1886,12 +1863,7 @@ function boot() {
     var ex = splitChannels(inEm.value).filter(isChannelName).slice(0, 5);
     if (ex.length && (id.length || k.length || tt.length)) p.set("emotes", ex.join(","));
     if (inB.value.trim()) p.set("ytbadge", inB.value.trim());
-    if (inA.value !== "slide") p.set("anim", inA.value);
-    var sz = Math.round(parseSize(inSz.value) * 100);
-    if (sz !== 100) p.set("size", sz);
-    if (!inLg.checked) p.set("logos", "0");
-    if (!inEv.checked) p.set("events", "0");
-    if (!inDl.checked) p.set("del", "0");
+    lookParams().forEach(function (v, k) { p.set(k, v); });
     if (inTts.checked) {
       p.set("tts", "1");
       if (inTv.value !== "Brian") p.set("ttsv", inTv.value);
@@ -1901,14 +1873,6 @@ function boot() {
       if (!inTcm.checked) p.set("ttsc", "0");
       if ((parseInt(inTq.value, 10) || 4) !== 4) p.set("ttsq", String(parseInt(inTq.value, 10) || 4));
     }
-    if (!inFx.checked) p.set("hold", "0");
-    if (inFo.value !== "Default") p.set("font", inFo.value);
-    if (inAl.value !== "left") p.set("align", inAl.value);
-    if (inDr.value === "top") p.set("dir", "top");
-    if (inTo.checked) p.set("tcolor", inTc.value.slice(1).toLowerCase());
-    if (inBg.checked) { p.set("bg", inBc.value.slice(1).toLowerCase()); var bo = Math.max(0, Math.min(100, parseInt(inBo.value, 10))); if (bo < 100) p.set("bgo", isNaN(bo) ? 100 : bo); }
-    var fd = Math.max(0, Math.min(600, parseInt(inFd.value, 10) || 0)); if (fd) p.set("fade", fd);
-    lookQuery().forEach(function (v, k) { p.set(k, v); });
     var tk = new URLSearchParams(location.search).get("token"); if (tk) p.set("token", tk);
     var base = location.href.split("?")[0].split("#")[0];
     var url = base + "?" + p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%40/g, "@");
@@ -1916,7 +1880,7 @@ function boot() {
     return url;
   }
   detectServer().then(function (ok) { document.getElementById("noserver").style.display = ok ? "none" : "block"; build(); });
-  inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build); inEm.addEventListener("input", build); inA.addEventListener("change", build);
+  inT.addEventListener("input", build); inK.addEventListener("input", build); inY.addEventListener("input", build); inEm.addEventListener("input", build);
   Array.prototype.forEach.call(document.querySelectorAll(".plogo"), function (n) { n.innerHTML = LOGOS[n.getAttribute("data-p")]; });   // static trusted SVG
   var copyBtn = document.getElementById("copy"), copyT = null;
   function copyText(t) {
@@ -1928,13 +1892,19 @@ function boot() {
       document.body.removeChild(ta); return ok;
     })());
   }
+  function copyLabel() { copyBtn.textContent = window.jgcHuman && jgcHuman.needed() ? "Verify to copy" : "Copy link"; copyBtn.classList.remove("done"); }
+  copyLabel();
+  function doCopy(u, verified) {
+    copyText(u).then(function (ok) {
+      copyBtn.textContent = ok ? "Copied!" : verified ? "Verified! Press Copy link" : "Select the link below and copy it"; copyBtn.classList.toggle("done", ok);
+      clearTimeout(copyT); copyT = setTimeout(copyLabel, 1800);
+    });
+  }
   copyBtn.addEventListener("click", function () {
     var u = build();
     if (!u) { err.textContent = "Add at least one channel first"; return; }
-    copyText(u).then(function (ok) {
-      copyBtn.textContent = ok ? "Copied!" : "Select the link below and copy it"; copyBtn.classList.toggle("done", ok);
-      clearTimeout(copyT); copyT = setTimeout(function () { copyBtn.textContent = "Copy link"; copyBtn.classList.remove("done"); }, 1800);
-    });
+    if (window.jgcHuman && jgcHuman.needed()) { jgcHuman.ask(function () { copyLabel(); doCopy(u, true); }, previewUrl()); return; }
+    doCopy(u, false);
   });
 }
 if (typeof window !== "undefined" && !window.__TEST__) boot();

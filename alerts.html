@@ -414,9 +414,14 @@ if (!VIEW) (function () {
     p.push("c=" + b64enc(CFG)); return location.origin + "/alerts?" + p.join("&");
   }
   $("chName").oninput = function () { state.name = this.value.trim().replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 25); save(); };
+  function copyLabel() { $("copyLink").textContent = window.jgcHuman && jgcHuman.needed() ? "Verify to copy alert box link" : "Copy alert box link"; }
+  copyLabel();
   $("copyLink").onclick = function () {
-    var l = makeLink(), done = function () { $("copyLink").textContent = "Copied!"; setTimeout(function () { $("copyLink").textContent = "Copy alert box link"; }, 1600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(done, function () { prompt("Copy this link:", l); }); else prompt("Copy this link:", l);
+    function go() {
+      copyLabel(); var l = makeLink(), done = function () { $("copyLink").textContent = "Copied!"; setTimeout(copyLabel, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(done, function () { prompt("Copy this link:", l); }); else prompt("Copy this link:", l);
+    }
+    if (window.jgcHuman && jgcHuman.needed()) jgcHuman.ask(go); else go();
   };
   $("listen").onclick = function () {
     if (live) { stopLive(); this.textContent = "Listen live (test connection)"; status("", ""); return; }

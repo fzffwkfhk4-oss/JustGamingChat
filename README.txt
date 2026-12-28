@@ -183,3 +183,13 @@ Optional. Create a reCAPTCHA v2 "I'm not a robot" checkbox key at google.com/rec
 then set RECAPTCHA_SITE_KEY (public) and RECAPTCHA_SECRET_KEY (secret) as environment variables on Render.
 Without both, no check is shown. The check shows once per browser (remembered 30 days) on the main page and the alert
 page editor. OBS overlay links (?twitch=..., ?view=1) are never checked.
+
+Styles (simplified menu)
+------------------------
+The menu now has three ready-made styles plus size, font and platform logos:
+  style=butter  Smooth Butter: left, soft shadow, ChatIS-style smooth animation
+  style=clean   Clean: center layout (names left, messages right of the middle), slide in from the right
+  style=fade    Fade: left, chat glides up (Test 1), messages fade out after 20 seconds
+Old links with explicit options (anim=, align=, shadow=, fade=, bg=, ...) still work; those options just are not in
+the menu anymore, and anything you add to a link by hand overrides the style. demo=1 shows made-up messages (used
+by the menu's live preview). The human check (reCAPTCHA) now appears when you press the copy button.
