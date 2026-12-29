@@ -189,3 +189,8 @@ Emotes
 "Show emotes" in the menu (emo=0 in a link turns emotes off; emote names then show as plain text). There is no separate
 7TV box any more: the Twitch channel names you type are also used as the 7TV emote source for YouTube, Kick and TikTok
 chat. Links with an explicit emotes=name1,name2 still work and take priority.
+
+
+Readable message pools
+  Messages are shown in random groups of 5-15 every 0.5 seconds (fewer waiting = shown right away).
+  The list glides smoothly when a group lands. Add  &pool=0  to a link to turn grouping off.

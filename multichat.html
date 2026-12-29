@@ -138,8 +138,8 @@
   #scroll { flex: 1; overflow-y: auto; padding: 6px 8px; scrollbar-width: none; display: flex; flex-direction: column; overflow-x: hidden; }
   #list { margin-top: auto; } /* pushes messages to the bottom */
   /* "Test 1": no scrolling; the list is bottom-anchored and glides up when messages arrive */
-  body[data-anim="test1"] #scroll, body[data-anim="chatis"] #scroll { overflow: hidden; justify-content: flex-end; }
-  body[data-anim="test1"] #list { margin-top: 0; will-change: transform; }
+  body[data-glide="1"] #scroll, body[data-anim="chatis"] #scroll { overflow: hidden; justify-content: flex-end; }
+  body[data-glide="1"] #list { margin-top: 0; will-change: transform; }
   body[data-anim="chatis"] #list { margin-top: 0; }
   /* newest message on top: the list is reversed and clipped at the bottom */
   body[data-dir="top"] #scroll { overflow: hidden; justify-content: flex-start; }
@@ -1338,6 +1338,8 @@ function startChat(opts) {
   var nr = document.createElement("meta"); nr.name = "robots"; nr.content = "noindex"; document.head.appendChild(nr);   // overlay links are not for search engines
   if (opts.dir === "top" && (opts.anim === "test1" || opts.anim === "chatis")) opts.anim = "slide";   // those two only work bottom-up
   document.body.setAttribute("data-anim", opts.anim);
+  var useGlide = opts.anim === "test1" || (opts.dir !== "top" && opts.anim !== "chatis");   // bottom-anchored list that glides up when a pool lands (no jump)
+  if (useGlide) document.body.setAttribute("data-glide", "1");
   if (opts.dir === "top") document.body.setAttribute("data-dir", "top");
   applyTextStyle(document.body, opts);
   document.body.style.setProperty("--sz", String(opts.size));
@@ -1469,7 +1471,7 @@ function startChat(opts) {
     // animated emotes can bog the page down until animations stop drawing.
     var cap = keepRows();
     while (list.children.length > cap) list.removeChild(list.firstChild);
-    if (opts.anim === "test1") {
+    if (useGlide) {
       var h = 0; rows.forEach(function (r) { h += r.offsetHeight; });
       glide(h);
     } else if (opts.dir === "top") scroll.scrollTop = 0;
@@ -1480,7 +1482,7 @@ function startChat(opts) {
   // backlog builds so chat never falls more than ~1.5 s behind. When it must go faster than one row per
   // ~33 ms, rows go out in small groups (staggered) instead of in a rush of tiny timers.
   // Backlog older than a screenful is dropped: it would be scrolled out of view before anyone saw it.
-  var queue = [], qTimer = null, lastShown = 0, qDue = 0;
+  var queue = [], qTimer = null, lastShown = 0, qDue = 0, POOL_MS = 500;
   function keepRows() { return Math.min(MAX_MESSAGES, Math.max(40, Math.ceil(scroll.clientHeight / (20 * opts.size)) + 15)); }
   var MAX_LAG_MS = opts.pace ? 600 : 0;   // a backlog is worked off so the oldest waiting message is never held much longer than this
   function gapFor(n) {
@@ -1491,6 +1493,10 @@ function startChat(opts) {
   function groupFor(gap) { return !gap ? 1e9 : gap >= 33 ? 1 : Math.min(6, Math.ceil(33 / gap)); }
   function schedule() {
     if (qTimer || !queue.length) return;
+    if (opts.pool) {
+      var pw = Math.max(0, POOL_MS - (Date.now() - lastShown));
+      qDue = Date.now() + pw; qTimer = setTimeout(pump, pw); return;
+    }
     var gap = gapFor(queue.length);
     var wait = gap ? Math.max(0, gap * groupFor(gap) - (Date.now() - lastShown)) : 0;
     if (opts.anim === "chatis") wait = Math.max(0, 200 - (Date.now() - lastShown));      // ChatIS ticks every 200 ms
@@ -1499,6 +1505,13 @@ function startChat(opts) {
   }
   function pump() {
     qTimer = null;
+    if (opts.pool) {             // a random pool of 5 to 15 waiting messages every half second, all landing together
+      var k0 = 5 + Math.floor(Math.random() * 11);
+      if (document.hidden || (queue.length && Date.now() - queue[0]._q > 1800)) k0 = queue.length;   // never fall far behind
+      var b0 = queue.splice(0, k0);
+      if (b0.length) { lastShown = Date.now(); addRows(b0); }
+      schedule(); return;
+    }
     var gap = gapFor(queue.length), k = groupFor(gap);
     // Timers run late when the page is in a background tab, an OBS source that is not on screen, or the
     // machine is busy (a background tab may fire once a second). Release however many messages were due
@@ -1726,8 +1739,8 @@ function startChat(opts) {
       var d = DEMO[dn % DEMO.length]; dn++;
       gate({ id: "demo" + dn, timestamp: Date.now(), platform: d[0], username: d[1], color: d[2], badges: [], roomId: "demo", channel: "demo", parts: [{ type: "text", value: d[3] }] });
     }
-    demoMsg(); setTimeout(demoMsg, 350); setTimeout(demoMsg, 700);
-    setInterval(demoMsg, 1500);
+    function demoBurst() { var n = 5 + Math.floor(Math.random() * 6); for (var i = 0; i < n; i++) setTimeout(demoMsg, i * 40); }
+    demoBurst(); setInterval(demoBurst, 2600);
     return;
   }
   if (opts.twitch.length) connectTwitch(opts.twitch, h);
@@ -1794,6 +1807,7 @@ function boot() {
     anim: q.has("anim") ? parseAnim(q.get("anim")) : S ? S.anim : parseAnim(null),
     demo: q.get("demo") === "1",
     noemotes: q.get("emo") === "0",
+    pool: q.get("pool") !== "0" && !(q.has("pace") && parseInt(q.get("pace"), 10) === 0),   // messages arrive together in pools every 0.5 s (pool=0 or pace=0: old one-by-one pacing)
     ytbadge: (q.get("ytbadge") || "").trim()
   };
   if (opts.demo || opts.twitch.length || opts.kick.length || opts.tiktok.length || opts.yt.length) return startChat(opts);

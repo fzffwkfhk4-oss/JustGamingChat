@@ -650,7 +650,7 @@ function downloadZip(pathname) {
 
 
 // ------------------------------------------------------------------ About / Privacy / Terms pages
-const SITE_UPDATED = "December 27, 2026";
+const SITE_UPDATED = "December 28, 2026";
 const SITE_CONTACT = "https://www.youtube.com/@Justgamingnow12";
 const SITE_PAGES = {
   "/about": ["About JustGamingChat", "Free multi chat box for streamers: Twitch, YouTube, Kick and TikTok chat in one OBS overlay.", `
@@ -707,6 +707,7 @@ const SITE_PAGES = {
 <li>The reCAPTCHA check now happens when you press the copy button ("Verify to copy"), not when you open the site. OBS overlay links are never checked.</li>
 <li>Removed the loading screen: chat now simply appears. A small note shows only if a platform fails to connect.</li>
 <li>Removed the Twitch alert box.</li>
+<li>Easier to read: messages now arrive in small groups (5 to 15 at a time, about twice a second) instead of one by one in a flood, and the chat no longer jumps when a group lands. Add pool=0 to a link to turn grouping off.</li>
 <li>New "Show emotes" checkbox (off shows emote names as plain text), and the separate 7TV box is gone: your Twitch channel name is now also used for 7TV emotes on YouTube, Kick and TikTok chat.</li>
 <li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
 <li>The download option was removed from the website.</li>
