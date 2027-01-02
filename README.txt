@@ -191,6 +191,13 @@ Emotes
 chat. Links with an explicit emotes=name1,name2 still work and take priority.
 
 
-Readable message pools
-  Messages are shown in random groups of 5-15 every 0.5 seconds (fewer waiting = shown right away).
-  The list glides smoothly when a group lands. Add  &pool=0  to a link to turn grouping off.
+Readable when chat is fast
+  While chat is busy (8+ messages in 2 seconds), identical messages are shown once and older rows fade slightly.
+  Add  &calm=0  to a link to turn this off.
+
+
+Sign in with Twitch (follow alerts)
+  The menu has a 'Sign in with Twitch' button. Signed in as the channel owner, new followers show in chat.
+  It uses the Twitch app with Client ID 7hghof0t80wxqq10fy6icck6m94gsb. In dev.twitch.tv/console the app needs your
+  site address as an OAuth Redirect URL (e.g. https://justgamingchat.onrender.com/ and http://localhost:3000/).
+  The link gets &fol=KEY; keep it private. Not shown with the Clean (center) style, which has events off.

@@ -650,7 +650,7 @@ function downloadZip(pathname) {
 
 
 // ------------------------------------------------------------------ About / Privacy / Terms pages
-const SITE_UPDATED = "December 28, 2026";
+const SITE_UPDATED = "January 1, 2027";
 const SITE_CONTACT = "https://www.youtube.com/@Justgamingnow12";
 const SITE_PAGES = {
   "/about": ["About JustGamingChat", "Free multi chat box for streamers: Twitch, YouTube, Kick and TikTok chat in one OBS overlay.", `
@@ -693,6 +693,8 @@ const SITE_PAGES = {
 <p>If you turn on "Read chat out loud", the text of each chat message that is read (and the sender's name, if you chose that) is sent from your browser to the StreamElements text-to-speech service to be turned into audio. If that service is unavailable, your device's own built-in voice is used instead. Nothing is sent when text to speech is off.</p>
 <h2>Human check (reCAPTCHA)</h2>
 <p>When you press the button to copy your chat or alert link, you may be asked to pass a Google reCAPTCHA check to keep out bots. reCAPTCHA is run by Google; it may use cookies and collect information such as your IP address and how you interact with the page, and it is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>. After you pass, your browser remembers it for 30 days. Chat overlay links used in OBS are not checked.</p>
+<h2>Sign in with Twitch (optional)</h2>
+<p>If you choose to sign in, Twitch sends your browser a token that lets the page read your channel's new followers (the permission "moderator:read:followers", nothing else). The token is stored only in your browser and, when you type your own channel, it is added to your overlay link so the overlay can show follows; keep that link private. Our server does not receive or store it. Press "Sign out" to delete it and revoke it with Twitch, or disconnect the app any time in your Twitch settings under Connections.</p>
 <h2>Children</h2>
 <p>The site is not meant for children under 13 and does not ask for personal information.</p>
 <h2>Changes and contact</h2>
@@ -701,13 +703,17 @@ const SITE_PAGES = {
   "/updates": ["Updates", "What's new in JustGamingChat: new features and fixes.", `
 <h1>Updates</h1>
 <p>What is new in JustGamingChat. Newest first. The site is in beta, so things change often.</p>
+<h2>January 1, 2027</h2>
+<ul>
+<li>Optional "Sign in with Twitch": sign in as your own channel and new followers show up in your chat as they happen. Not signing in changes nothing.</li>
+</ul>
 <h2>December 27, 2026</h2>
 <ul>
 <li>Simplified setup: three ready-made styles (Smooth Butter, Clean, Fade) instead of lots of options, with a live preview. Size, font and platform logos can still be changed.</li>
 <li>The reCAPTCHA check now happens when you press the copy button ("Verify to copy"), not when you open the site. OBS overlay links are never checked.</li>
 <li>Removed the loading screen: chat now simply appears. A small note shows only if a platform fails to connect.</li>
 <li>Removed the Twitch alert box.</li>
-<li>Easier to read: messages now arrive in small groups (5 to 15 at a time, about twice a second) instead of one by one in a flood, and the chat no longer jumps when a group lands. Add pool=0 to a link to turn grouping off.</li>
+<li>Easier to read when chat is fast: while chat is busy, repeated spam (the same message over and over) is shown once, and older messages fade slightly so the newest ones stand out. Add calm=0 to a link to turn it off. The chat also no longer jumps when several messages arrive together.</li>
 <li>New "Show emotes" checkbox (off shows emote names as plain text), and the separate 7TV box is gone: your Twitch channel name is now also used for 7TV emotes on YouTube, Kick and TikTok chat.</li>
 <li>Text to speech for Twitch, YouTube, Kick and TikTok chat, with the StreamElements Brian voice (and other voices), volume, speed, and options to say names and skip commands and bots.</li>
 <li>The download option was removed from the website.</li>
